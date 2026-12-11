@@ -1,5 +1,7 @@
 import mongoose, { Document, Schema } from 'mongoose';
 import { INVENTORY_TX_TYPES, InventoryTxType } from '@/config/constants';
+import './Product';
+import './User';
 
 export interface IInventoryTransaction extends Document {
   variantId: mongoose.Types.ObjectId;

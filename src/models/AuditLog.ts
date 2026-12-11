@@ -1,4 +1,5 @@
 import mongoose, { Document, Schema } from 'mongoose';
+import './User';
 
 export interface IAuditLog extends Document {
   actorId?: mongoose.Types.ObjectId;

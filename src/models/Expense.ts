@@ -1,18 +1,8 @@
 import mongoose, { Document, Schema } from 'mongoose';
+import { EXPENSE_CATEGORIES, ExpenseCategory } from '@/config/constants';
 
-export const EXPENSE_CATEGORIES = [
-  'inventory_purchase',
-  'packaging',
-  'shipping_logistics',
-  'payment_gateway',
-  'marketing_ads',
-  'rent_utilities',
-  'software_hosting',
-  'professional_fees',
-  'other',
-] as const;
-
-export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+export { EXPENSE_CATEGORIES };
+export type { ExpenseCategory };
 
 export interface IExpense extends Document {
   date: Date;

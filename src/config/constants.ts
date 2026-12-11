@@ -175,3 +175,18 @@ export const BUSINESS_LEGAL_INFO = {
   addressLine2: 'Jammu & Kashmir - 190001, India',
   email: 'support@kashmirstag.com',
 } as const;
+
+// ─── Accounting Expense Categories ──────────────────────────────
+export const EXPENSE_CATEGORIES = [
+  'inventory_purchase',
+  'packaging',
+  'shipping_logistics',
+  'payment_gateway',
+  'marketing_ads',
+  'rent_utilities',
+  'software_hosting',
+  'professional_fees',
+  'other',
+] as const;
+
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];

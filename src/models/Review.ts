@@ -1,5 +1,7 @@
 import mongoose, { Document, Schema } from 'mongoose';
 import { REVIEW_STATUSES, ReviewStatus } from '@/config/constants';
+import './Product';
+import './User';
 
 export interface IReview extends Document {
   productId: mongoose.Types.ObjectId;

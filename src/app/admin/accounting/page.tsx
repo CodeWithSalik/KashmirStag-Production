@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { formatPrice } from '@/lib/money';
-import { EXPENSE_CATEGORIES } from '@/models/Expense';
+import { EXPENSE_CATEGORIES } from '@/config/constants';
 import {
   FileSpreadsheet,
   FileDown,

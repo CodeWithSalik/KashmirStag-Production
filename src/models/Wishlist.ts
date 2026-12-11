@@ -1,4 +1,6 @@
 import mongoose, { Document, Schema } from 'mongoose';
+import './Product';
+import './User';
 
 export interface IWishlist extends Document {
   userId: mongoose.Types.ObjectId;
