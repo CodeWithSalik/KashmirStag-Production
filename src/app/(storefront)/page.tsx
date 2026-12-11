@@ -1,17 +1,21 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Sparkles, Truck, ShieldCheck, RotateCcw } from 'lucide-react';
+import { ShieldCheck, Truck, Sparkles, ArrowRight, Flame, Tag } from 'lucide-react';
 import { connectDB } from '@/lib/db';
 import Category from '@/models/Category';
+import Collection from '@/models/Collection';
+import Coupon from '@/models/Coupon';
 import Product from '@/models/Product';
 import { ProductCard, ProductCardType } from '@/components/product/product-card';
+import { formatPrice } from '@/lib/money';
 
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: 'KashmirStag — Authentic Artisanal Fashion & Heritage Craft from Kashmir',
-  description: 'Discover genuine Kashmiri Pashmina shawls, artisanal apparel, handcrafted footwear, and lifestyle essentials. Hand-spun craftsmanship delivered worldwide.',
+  title: 'Kashmir Stag — Rare as the Stag. Crafted to Stay.',
+  description:
+    'Authentic Kashmiri craftsmanship — hand-finished velvet co-ord sets and winter knitwear at unmissable prices. Use KASHMIR30 for 30% OFF.',
   alternates: {
     canonical: '/',
   },
@@ -20,31 +24,44 @@ export const metadata: Metadata = {
 export default async function HomePage() {
   await connectDB();
 
-  // Fetch active categories with lean projection
-  const categoriesDocs = await Category.find({ isActive: { $ne: false } })
-    .select('name slug description image sortOrder')
-    .sort({ sortOrder: 1 })
-    .lean();
-
-  // Aggregate product counts across active categories in a single query (eliminates N+1)
-  const categoryIds = categoriesDocs.map((c: any) => c._id);
-  const countAggregations = await Product.aggregate([
-    {
-      $match: {
-        status: 'active',
-        $or: [
-          { categoryId: { $in: categoryIds } },
-          { category: { $in: categoryIds } },
-        ],
-      },
-    },
-    {
-      $group: {
-        _id: { $ifNull: ['$categoryId', '$category'] },
-        count: { $sum: 1 },
-      },
-    },
+  const [categoriesDocs, collectionsDocs, activeCoupon, productsDocs] = await Promise.all([
+    Category.find({ isActive: { $ne: false } })
+      .select('name slug description image sortOrder')
+      .sort({ sortOrder: 1 })
+      .lean(),
+    Collection.find({ isActive: true })
+      .select('name slug description image')
+      .sort({ createdAt: -1 })
+      .limit(2)
+      .lean(),
+    Coupon.findOne({ isActive: true, code: 'KASHMIR30' })
+      .select('code type value minOrderAmount')
+      .lean(),
+    Product.find({ status: 'active', isVisible: true })
+      .select('title slug images basePrice compareAtPrice avgRating reviewCount categoryId')
+      .sort({ totalSold: -1, createdAt: -1 })
+      .limit(8)
+      .populate('categoryId', 'name')
+      .lean(),
   ]);
+
+  const categoryIds = categoriesDocs.map((c: any) => c._id);
+  const countAggregations = categoryIds.length
+    ? await Product.aggregate([
+        {
+          $match: {
+            status: 'active',
+            $or: [{ categoryId: { $in: categoryIds } }, { category: { $in: categoryIds } }],
+          },
+        },
+        {
+          $group: {
+            _id: { $ifNull: ['$categoryId', '$category'] },
+            count: { $sum: 1 },
+          },
+        },
+      ])
+    : [];
 
   const countMap = new Map<string, number>(
     countAggregations.map((item: any) => [item._id?.toString(), item.count])
@@ -59,19 +76,12 @@ export default async function HomePage() {
     productCount: countMap.get(cat._id.toString()) || 0,
   }));
 
-  // Fetch featured products with lean projections
-  const productsDocs = await Product.find({ status: 'active', isVisible: true })
-    .select('title slug images basePrice compareAtPrice avgRating reviewCount categoryId')
-    .sort({ totalSold: -1, createdAt: -1 })
-    .limit(4)
-    .populate('categoryId', 'name')
-    .lean();
-
   const featuredProducts: ProductCardType[] = productsDocs.map((doc: any) => ({
     id: doc._id.toString(),
     title: doc.title,
     slug: doc.slug,
     image: doc.images?.[0] || '',
+    secondaryImage: doc.images?.[1],
     basePrice: doc.basePrice,
     compareAtPrice: doc.compareAtPrice,
     avgRating: doc.avgRating || 0,
@@ -79,152 +89,356 @@ export default async function HomePage() {
     categoryName: doc.categoryId?.name,
   }));
 
+  const featuredCollection = collectionsDocs[0] as any;
+  const heroImage =
+    featuredCollection?.image ||
+    featuredProducts[0]?.image ||
+    '/uploads/winter-collection/ks-velvet-586-deep-wine.jpg';
+
+  const offerCode = activeCoupon?.code || 'KASHMIR30';
+  const offerPercent = activeCoupon?.value || 30;
+  const dealHighlightProducts = featuredProducts.slice(0, 3);
+
+  // Build 4 Bento Collection Tiles from real DB Collections, Categories & Curated Drops
+  const bentoBoards = [
+    {
+      title: featuredCollection?.name || 'The Inaugural Winter Collection',
+      subtitle: '32 Small-Batch Heritage Pieces · Save 30% with KASHMIR30',
+      tag: 'Signature Drop',
+      href: featuredCollection ? `/collection/${featuredCollection.slug}` : '/shop',
+      image: featuredCollection?.image || heroImage,
+      countLabel: `${featuredProducts.length > 0 ? '32 Styles Live' : 'New Drop'}`,
+      featured: true,
+    },
+    ...(categories[0]
+      ? [
+          {
+            title: categories[0].name,
+            subtitle: 'Tailored velvet ensembles with fine Kashmiri embroidery (M–4XL)',
+            tag: 'Bestselling Category',
+            href: `/category/${categories[0].slug}`,
+            image: categories[0].image || featuredProducts[0]?.image || heroImage,
+            countLabel: `${categories[0].productCount} Designs`,
+            featured: false,
+          },
+        ]
+      : []),
+    ...(categories[1]
+      ? [
+          {
+            title: categories[1].name,
+            subtitle: 'Plush winter cardigans & knits crafted for everyday warmth',
+            tag: 'Winter Essentials',
+            href: `/category/${categories[1].slug}`,
+            image: categories[1].image || featuredProducts[1]?.image || heroImage,
+            countLabel: `${categories[1].productCount} Designs`,
+            featured: false,
+          },
+        ]
+      : []),
+    {
+      title: 'Limited-Run Embroidered Drops',
+      subtitle: 'Small-batch releases ready to ship today',
+      tag: 'Curated Picks',
+      href: '/shop?sort=popular',
+      image: featuredProducts[1]?.image || featuredProducts[0]?.image || heroImage,
+      countLabel: 'Limited Stock',
+      featured: false,
+    },
+  ].slice(0, 4);
+
   return (
-    <main className="flex-1">
-      {/* Hero Section */}
-      <section className="relative bg-surface-inverse text-text-inverse overflow-hidden">
-        <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#ca8a04_1px,transparent_1px)] [background-size:16px_16px]" />
-        <div className="container-page relative py-20 md:py-32">
-          <div className="max-w-2xl">
-            <span className="inline-block px-3 py-1 text-xs font-semibold uppercase tracking-widest text-brand-400 bg-brand-950/60 border border-brand-800/60 rounded-full mb-4">
-              Authentic Kashmiri Craft &amp; Lifestyle
-            </span>
-            <h1 className="text-4xl font-bold leading-tight md:text-5xl lg:text-6xl text-white">
-              Timeless Elegance,
-              <br />
-              <span className="text-brand-400">Direct From Kashmir</span>
-            </h1>
-            <p className="mt-6 text-lg text-gray-300 leading-relaxed">
-              Experience the pinnacle of craftsmanship — from hand-spun Merino wool shawls with royal Tilla embroidery to heavyweight organic cotton tees and artisanal footwear.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-4">
+    <div className="flex-1 bg-surface">
+      {/* 1. HIGH-IMPACT HERO BANNER */}
+      <section className="relative bg-surface-inverse text-white overflow-hidden border-b border-border">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+            {/* Hero Copy */}
+            <div className="lg:col-span-6 space-y-5 order-2 lg:order-1">
+              <div className="inline-flex items-center gap-2 rounded-full border border-gold-500/40 bg-gold-500/10 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-gold-300">
+                <Sparkles className="w-3.5 h-3.5 text-gold-400" strokeWidth={1.75} />
+                <span>Inaugural Kashmir Collection</span>
+              </div>
+
+              <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.4rem] font-bold tracking-tight leading-[1.1] text-white">
+                Rare as the Stag.{' '}
+                <span className="text-gold-300">Crafted to Stay.</span>
+              </h1>
+
+              <p className="text-base sm:text-lg text-surface-200 leading-relaxed max-w-xl">
+                Authentic Kashmiri Craftsmanship &mdash; Now at Unmissable Prices. Plush velvet ensembles and small-batch winter knitwear designed in Srinagar.
+              </p>
+
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                <Link
+                  href="/shop"
+                  className="inline-flex items-center justify-center gap-2 min-h-[48px] px-7 py-3 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-sm sm:text-base font-semibold transition-all duration-200 border border-gold-500/40 shadow-elevated"
+                >
+                  <span>Explore the Collection</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+                </Link>
+                <Link
+                  href={featuredCollection ? `/collection/${featuredCollection.slug}` : '/categories'}
+                  className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-lg bg-white/10 hover:bg-white/15 text-gold-200 text-sm sm:text-base font-semibold border border-white/20 transition-colors"
+                >
+                  <span>Claim {offerPercent}% Off ({offerCode})</span>
+                </Link>
+              </div>
+            </div>
+
+            {/* Priority Hero Visual with Protective Dark Scrim */}
+            <div className="lg:col-span-6 order-1 lg:order-2">
               <Link
-                href="/shop"
-                className="inline-flex items-center rounded-md bg-brand-700 px-8 py-3.5 text-sm font-semibold text-white transition-all shadow-md hover:bg-brand-800 hover:shadow-lg"
+                href={featuredCollection ? `/collection/${featuredCollection.slug}` : '/shop'}
+                className="group relative block aspect-[4/5] sm:aspect-[5/4] lg:aspect-[4/4.5] max-h-[540px] w-full overflow-hidden rounded-2xl border border-gold-500/30 shadow-overlay"
               >
-                Shop Collection &rarr;
+                <Image
+                  src={heroImage}
+                  alt="Kashmir Stag Inaugural Collection"
+                  fill
+                  priority
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                />
+                <div className="hero-scrim absolute inset-0 z-10" />
+                <div className="absolute top-4 left-4 z-20 inline-flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm">
+                  <Flame className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>Flat {offerPercent}% Off &middot; Code {offerCode}</span>
+                </div>
+                <div className="absolute bottom-5 left-5 right-5 z-20 flex items-end justify-between gap-4">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-widest font-semibold text-gold-300">
+                      Limited Inaugural Release
+                    </p>
+                    <p className="font-serif text-xl sm:text-2xl font-bold text-white mt-0.5">
+                      Small-Batch Craft. Once It&rsquo;s Gone, It&rsquo;s Gone.
+                    </p>
+                  </div>
+                  <span className="shrink-0 w-10 h-10 rounded-full bg-white/15 backdrop-blur-xs border border-white/25 flex items-center justify-center text-white group-hover:bg-brand-700 transition-colors">
+                    <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+                  </span>
+                </div>
               </Link>
-              <Link
-                href="/categories"
-                className="inline-flex items-center rounded-md border border-gray-600 px-8 py-3.5 text-sm font-semibold text-white transition-colors hover:border-brand-500 hover:text-brand-300"
-              >
-                Browse Categories
-              </Link>
+            </div>
+          </div>
+        </div>
+
+        {/* Compact 3-Item Trust Strip Directly Beneath Hero */}
+        <div className="border-t border-white/10 bg-brand-900/90">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 text-center sm:text-left">
+              {[
+                {
+                  icon: Sparkles,
+                  text: 'Authentic Craftsmanship',
+                  sub: 'Srinagar heritage finishing',
+                },
+                {
+                  icon: Truck,
+                  text: 'Pan-India Delivery',
+                  sub: 'Free express shipping above ₹999',
+                },
+                {
+                  icon: ShieldCheck,
+                  text: 'Secure Checkout',
+                  sub: 'Encrypted Razorpay payments & GST invoice',
+                },
+              ].map(({ icon: Icon, text, sub }) => (
+                <div key={text} className="flex items-center justify-center sm:justify-start gap-2.5">
+                  <Icon className="w-4 h-4 text-gold-400 shrink-0" strokeWidth={1.75} />
+                  <p className="text-xs sm:text-sm text-surface-100">
+                    <strong className="font-semibold text-white">{text}</strong>
+                    <span className="text-surface-300 hidden md:inline"> &bull; {sub}</span>
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Value Props */}
-      <section className="border-b border-border bg-surface-secondary/60 py-10" aria-label="Store Benefits">
-        <h2 className="sr-only">Why Choose KashmirStag</h2>
-        <div className="container-page">
-          <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4">
-            {[
-              { icon: <Sparkles className="w-5 h-5 text-brand-700" strokeWidth={1.75} />, title: 'Authentic Kashmir Craft', desc: 'Directly sourced from master artisans' },
-              { icon: <Truck className="w-5 h-5 text-brand-700" strokeWidth={1.75} />, title: 'Free Express Shipping', desc: 'On all orders above ₹999' },
-              { icon: <ShieldCheck className="w-5 h-5 text-brand-700" strokeWidth={1.75} />, title: 'Secure Checkout', desc: 'Verified and protected by Razorpay' },
-              { icon: <RotateCcw className="w-5 h-5 text-brand-700" strokeWidth={1.75} />, title: '7-Day Easy Returns', desc: 'No-hassle returns and exchanges' },
-            ].map((item) => (
-              <div key={item.title} className="flex flex-col items-center text-center p-4 rounded-xl bg-surface border border-border shadow-xs">
-                <div className="w-10 h-10 rounded-full bg-brand-50 border border-brand-200/70 flex items-center justify-center mb-3">
-                  {item.icon}
-                </div>
-                <h3 className="text-sm font-semibold text-text">{item.title}</h3>
-                <p className="mt-1 text-xs text-text-secondary leading-relaxed">{item.desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Promo Banner */}
-      <section className="bg-brand-50/70 border-b border-brand-100 py-2.5">
-        <div className="container-page flex items-center justify-center gap-2.5 text-center text-xs sm:text-sm">
-          <span className="font-semibold text-brand-900">Welcome Offer:</span>
-          <span className="text-brand-800">
-            Use code <span className="font-mono font-bold bg-brand-200/80 px-2 py-0.5 rounded text-brand-950">WELCOME10</span> for 10% off your first order
-          </span>
-        </div>
-      </section>
-
-      {/* Featured Categories */}
-      <section className="py-16 md:py-20">
-        <div className="container-page">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8">
+      {/* 2. CURATED COLLECTION BOARDS (Bento on Laptop / Snap-Scroll on Mobile) */}
+      <section className="py-12 sm:py-16 lg:py-20 bg-surface">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7 sm:mb-9">
             <div>
-              <h2 className="text-2xl font-bold md:text-3xl text-text">Shop by Category</h2>
-              <p className="mt-1.5 text-sm text-text-secondary">
-                Curated collections handcrafted with care and heritage
-              </p>
+              <span className="text-xs font-semibold uppercase tracking-widest text-gold-600">
+                Timeless Heritage. Modern Presence.
+              </span>
+              <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-text mt-1">
+                Curated Collections &mdash; Handpicked to Turn Heads.
+              </h2>
             </div>
             <Link
               href="/categories"
-              className="mt-3 sm:mt-0 text-sm font-medium text-brand-700 hover:text-brand-800 transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-semibold text-brand-700 hover:text-brand-800 transition-colors shrink-0"
             >
-              View All Categories &rarr;
+              <span>Browse All Categories</span>
+              <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
             </Link>
           </div>
 
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {categories.map((cat) => (
-              <Link
-                key={cat.slug}
-                href={`/category/${cat.slug}`}
-                className="group relative flex flex-col justify-end h-72 overflow-hidden rounded-xl bg-surface-secondary border border-border transition-all duration-300 hover:shadow-elevated hover:border-brand-600"
-              >
-                {cat.image ? (
+          {/* Mobile: Horizontal Snap-Scroll with peeking card | Tablet+: Asymmetrical Bento */}
+          <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 -mx-4 px-4 pb-2 scrollbar-hide sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-12 lg:gap-5">
+            {bentoBoards.map((board, idx) => {
+              const desktopSpanClass =
+                idx === 0
+                  ? 'lg:col-span-6 lg:row-span-2 lg:min-h-[520px]'
+                  : idx === 1
+                  ? 'lg:col-span-6 lg:min-h-[250px]'
+                  : 'lg:col-span-3 lg:min-h-[250px]';
+
+              return (
+                <Link
+                  key={`${board.title}-${idx}`}
+                  href={board.href}
+                  className={`group relative w-[78vw] sm:w-auto shrink-0 snap-start aspect-[4/5] sm:aspect-auto min-h-[340px] sm:min-h-[260px] overflow-hidden rounded-2xl border border-border bg-surface-secondary ${desktopSpanClass}`}
+                >
                   <Image
-                    src={cat.image}
-                    alt={cat.name}
+                    src={board.image}
+                    alt={board.title}
                     fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    sizes={
+                      idx === 0
+                        ? '(max-width: 640px) 80vw, (max-width: 1024px) 50vw, 50vw'
+                        : '(max-width: 640px) 80vw, (max-width: 1024px) 50vw, 25vw'
+                    }
+                    className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
                   />
-                ) : null}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent z-10" />
-                <div className="relative z-20 text-white p-6">
-                  <span className="text-[11px] uppercase tracking-wider font-semibold text-brand-300">
-                    {cat.productCount} {cat.productCount === 1 ? 'Product' : 'Products'}
-                  </span>
-                  <h3 className="text-xl font-bold mt-1 text-white group-hover:text-brand-200 transition-colors">
-                    {cat.name}
-                  </h3>
-                  {cat.description && (
-                    <p className="text-xs text-gray-200 mt-1 line-clamp-2 leading-relaxed">
-                      {cat.description}
+                  <div className="hero-scrim absolute inset-0 z-10" />
+                  <div className="absolute top-4 left-4 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/50 backdrop-blur-xs border border-gold-400/50 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold-200">
+                    <span>{board.tag}</span>
+                    <span>&bull;</span>
+                    <span>{board.countLabel}</span>
+                  </div>
+                  <div className="absolute bottom-0 left-0 right-0 z-20 p-5 sm:p-6">
+                    <h3 className="font-serif text-xl sm:text-2xl font-bold text-white group-hover:text-gold-200 transition-colors">
+                      {board.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-surface-200 mt-1 line-clamp-2">
+                      {board.subtitle}
                     </p>
-                  )}
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand-300 mt-3 group-hover:translate-x-1 transition-transform">
-                    Explore &rarr;
-                  </span>
-                </div>
-              </Link>
-            ))}
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gold-300 mt-3 group-hover:translate-x-1 transition-transform">
+                      <span>Explore the Collection</span>
+                      <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* Featured Products */}
-      {featuredProducts.length > 0 && (
-        <section className="py-12 md:py-16 bg-surface-secondary border-t border-border">
-          <div className="container-page">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8">
-              <div>
-                <h2 className="text-2xl font-bold md:text-3xl text-text">Featured Products</h2>
-                <p className="mt-2 text-text-secondary">
-                  Our most popular pieces crafted for comfort and distinction
+      {/* 3. LIVE OFFERS & DEAL ZONE */}
+      <section className="py-10 sm:py-14 bg-surface-secondary border-y border-border">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="rounded-2xl bg-surface-card border border-gold-400/50 p-6 sm:p-8 lg:p-10 shadow-card">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-5 space-y-4">
+                <span className="inline-flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white">
+                  <Tag className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  <span>Live Deal Zone &middot; Flat {offerPercent}% Off</span>
+                </span>
+                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-text leading-tight">
+                  Luxury You Feel. Savings You Won&rsquo;t Believe.
+                </h2>
+                <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+                  Bundle &amp; Save &mdash; Why Settle for One Masterpiece? Apply coupon code{' '}
+                  <span className="font-mono font-bold text-brand-700 bg-brand-50 border border-brand-200 px-2 py-0.5 rounded">
+                    {offerCode}
+                  </span>{' '}
+                  at checkout on orders above ₹999 for an instant {offerPercent}% inauguration savings.
                 </p>
+                <div className="pt-1 flex flex-wrap gap-3">
+                  <Link
+                    href="/shop"
+                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold transition-colors shadow-sm"
+                  >
+                    <span>Unlock the Deal</span>
+                    <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+                  </Link>
+                  <Link
+                    href="/category/velvet-coord-sets"
+                    className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg border border-border bg-surface-secondary hover:bg-surface-tertiary text-text text-sm font-semibold transition-colors"
+                  >
+                    Shop Velvet Sets
+                  </Link>
+                </div>
+              </div>
+
+              {/* Quick-Deal Mini Cards */}
+              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                {dealHighlightProducts.map((item) => {
+                  const pct =
+                    item.compareAtPrice && item.compareAtPrice > item.basePrice
+                      ? Math.round(((item.compareAtPrice - item.basePrice) / item.compareAtPrice) * 100)
+                      : 0;
+                  return (
+                    <Link
+                      key={item.id}
+                      href={`/product/${item.slug}`}
+                      className="group flex sm:flex-col gap-3 rounded-xl border border-border bg-surface p-2.5 hover:border-brand-700/50 hover:shadow-card transition-all duration-200"
+                    >
+                      <div className="relative w-24 sm:w-full aspect-[4/5] shrink-0 overflow-hidden rounded-lg bg-surface-secondary">
+                        <Image
+                          src={item.image || '/images/placeholder.svg'}
+                          alt={item.title}
+                          fill
+                          sizes="(max-width: 640px) 100px, 240px"
+                          className="object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                        />
+                        {pct > 0 && (
+                          <span className="absolute top-1.5 left-1.5 bg-crimson-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+                            -{pct}%
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-col justify-center gap-1 min-w-0">
+                        <h3 className="text-xs sm:text-sm font-semibold text-text line-clamp-2 group-hover:text-brand-700 transition-colors">
+                          {item.title}
+                        </h3>
+                        <div className="flex items-baseline gap-1.5 tabular-nums">
+                          <span className="text-sm font-bold text-brand-700">{formatPrice(item.basePrice)}</span>
+                          {item.compareAtPrice && item.compareAtPrice > item.basePrice && (
+                            <span className="text-[11px] text-text-tertiary line-through">
+                              {formatPrice(item.compareAtPrice)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. TRENDING / BESTSELLERS GRID */}
+      {featuredProducts.length > 0 && (
+        <section className="py-12 sm:py-16 lg:py-20 bg-surface">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+              <div>
+                <span className="text-xs font-semibold uppercase tracking-widest text-gold-600">
+                  Most Coveted Designs
+                </span>
+                <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-text mt-1">
+                  Limited-Run Pieces Everyone&rsquo;s Adding to Cart.
+                </h2>
               </div>
               <Link
                 href="/shop"
-                className="mt-4 sm:mt-0 text-sm font-semibold text-brand-700 hover:text-brand-800 transition-colors"
+                className="inline-flex items-center gap-1.5 min-h-[44px] text-sm font-semibold text-brand-700 hover:text-brand-800 transition-colors shrink-0"
               >
-                Shop All Products &rarr;
+                <span>Grab Yours Now</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
               {featuredProducts.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}
@@ -233,48 +447,31 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* Brand Heritage Story */}
-      <section className="py-16 md:py-20">
-        <div className="container-page">
-          <div className="max-w-3xl mx-auto text-center">
-            <span className="text-xs font-semibold uppercase tracking-widest text-brand-700">
-              The KashmirStag Philosophy
+      {/* 5. CLOSING URGENCY & HERITAGE STORY CTA */}
+      <section className="bg-brand-700 py-14 sm:py-20 text-center text-white border-t border-gold-500/30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl mx-auto space-y-4">
+            <span className="inline-block text-[11px] font-semibold uppercase tracking-widest text-gold-300 bg-white/10 border border-gold-400/40 px-3 py-1 rounded-full">
+              Rooted in Srinagar &bull; Crafted for India
             </span>
-            <h2 className="text-2xl sm:text-3xl font-bold text-text mt-3">
-              Rooted in Srinagar, Crafted for the Modern World
+            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-white">
+              Today&rsquo;s Steal. Tomorrow&rsquo;s Sold Out.
             </h2>
-            <p className="mt-4 text-text-secondary leading-relaxed">
-              Every garment and accessory at KashmirStag is born from the rich textile heritage of Jammu &amp; Kashmir. By pairing centuries-old needlecraft with contemporary cuts and premium organic textiles, we create garments that endure — both in quality and timeless style.
+            <p className="text-sm sm:text-base text-surface-200 leading-relaxed">
+              Every Kashmir Stag design is produced in measured batches to preserve intricate craftsmanship. Reserve your size before the inaugural run closes.
             </p>
-            <div className="mt-8">
+            <div className="pt-3">
               <Link
-                href="/about"
-                className="inline-flex items-center text-sm font-semibold text-brand-700 hover:text-brand-800 transition-colors"
+                href="/shop"
+                className="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-lg bg-surface px-8 py-3.5 text-sm sm:text-base font-bold text-brand-800 transition-all hover:bg-gold-100 shadow-elevated"
               >
-                Read Our Story &rarr;
+                <span>Claim the Offer</span>
+                <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
               </Link>
             </div>
           </div>
         </div>
       </section>
-
-      {/* CTA Footer Section */}
-      <section className="bg-brand-700 py-16 text-center text-white">
-        <div className="container-page">
-          <h2 className="text-2xl font-bold md:text-3xl">
-            Ready to Upgrade Your Wardrobe?
-          </h2>
-          <p className="mx-auto mt-3 max-w-lg text-brand-100">
-            Join thousands of customers who experience authentic quality and craftsmanship with KashmirStag.
-          </p>
-          <Link
-            href="/shop"
-            className="mt-8 inline-flex items-center rounded-md bg-white px-8 py-3.5 text-sm font-semibold text-brand-800 transition-colors hover:bg-brand-50 shadow-md"
-          >
-            Explore Complete Shop
-          </Link>
-        </div>
-      </section>
-    </main>
+    </div>
   );
 }

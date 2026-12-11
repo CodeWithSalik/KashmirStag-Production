@@ -2,21 +2,20 @@ import React from 'react';
 import Link from 'next/link';
 import { footerLinks, developerConfig } from '@/config/navigation';
 import { APP_NAME, APP_DESCRIPTION } from '@/config/constants';
+import { BrandMark } from '@/components/ui/brand-mark';
 import { MapPin, Mail } from 'lucide-react';
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="bg-surface border-t border-border mt-auto">
-      <div className="container mx-auto px-4 py-12">
+    <footer className="bg-surface-secondary border-t border-border mt-auto">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 lg:gap-12">
           {/* Brand Col */}
           <div className="flex flex-col gap-4">
             <Link href="/" className="inline-block">
-              <span className="font-serif text-2xl font-bold tracking-tight text-text">
-                Kashmir<span className="text-brand-700">Stag</span>
-              </span>
+              <BrandMark size="md" />
             </Link>
             <p className="text-sm text-text-secondary leading-relaxed">
               {APP_DESCRIPTION}

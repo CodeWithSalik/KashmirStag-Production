@@ -18,17 +18,17 @@ export default function AboutPage() {
           Bringing the authentic quality and rich heritage of Kashmir to your doorstep through premium fashion and lifestyle products.
         </p>
 
-        <div className="my-12 p-8 sm:p-12 rounded-2xl bg-brand-950 text-white relative overflow-hidden border border-brand-900 shadow-card">
-          <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#ca8a04_1px,transparent_1px)] [background-size:20px_20px]" />
+        <div className="my-12 p-8 sm:p-12 rounded-2xl bg-brand-700 text-white relative overflow-hidden border border-gold-500/30 shadow-card">
+          <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#C68B2C_1px,transparent_1px)] [background-size:20px_20px]" />
           <div className="relative z-10 max-w-2xl mx-auto text-center space-y-4">
-            <span className="inline-block text-[11px] font-semibold uppercase tracking-widest text-brand-400 bg-brand-900/60 px-3 py-1 rounded-full border border-brand-700/50">
+            <span className="inline-block text-[11px] font-semibold uppercase tracking-widest text-gold-300 bg-white/10 px-3 py-1 rounded-full border border-gold-400/40">
               Centuries of Artisanship
             </span>
-            <blockquote className="font-serif text-2xl sm:text-3xl italic text-gray-100 leading-relaxed">
+            <blockquote className="font-serif text-2xl sm:text-3xl italic text-surface leading-relaxed">
               &ldquo;True elegance is never hurried. It is woven thread by thread, refined stitch by stitch, and passed through generations in the valley of Kashmir.&rdquo;
             </blockquote>
-            <p className="text-xs text-brand-300 font-medium tracking-wide uppercase">
-              — Master Artisans of Srinagar
+            <p className="text-xs text-gold-300 font-medium tracking-wide uppercase">
+              &mdash; Master Artisans of Srinagar
             </p>
           </div>
         </div>
@@ -55,8 +55,8 @@ export default function AboutPage() {
           </div>
         </div>
 
-        <div className="mt-16 bg-brand-50 p-8 rounded-xl border border-brand-100">
-          <h2 className="text-2xl font-bold text-brand-800 mb-4 text-center">Our Core Values</h2>
+        <div className="mt-16 bg-surface-secondary p-8 rounded-2xl border border-border">
+          <h2 className="font-serif text-2xl font-bold text-brand-700 mb-4 text-center">Our Core Values</h2>
           <ul className="grid md:grid-cols-3 gap-6 text-center mt-8">
             <li>
               <h3 className="font-bold text-brand-700 mb-2">Authenticity</h3>

@@ -1,17 +1,17 @@
 'use client';
 
-import { useState } from "react";
-import Image from "next/image";
-import Link from "next/link";
-import { Price } from "@/components/ui/price";
-import { StarRating } from "@/components/ui/star-rating";
-import { Badge } from "@/components/ui/badge";
+import { useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { Price } from '@/components/ui/price';
+import { StarRating } from '@/components/ui/star-rating';
 
 export type ProductCardType = {
   id: string;
   title: string;
   slug: string;
   image: string;
+  secondaryImage?: string;
   basePrice: number;
   compareAtPrice?: number;
   avgRating: number;
@@ -20,50 +20,64 @@ export type ProductCardType = {
 };
 
 export function ProductCard({ product }: { product: ProductCardType }) {
-  const [imgSrc, setImgSrc] = useState<string>(product.image || "/images/placeholder.svg");
+  const [imgSrc, setImgSrc] = useState<string>(product.image || '/images/placeholder.svg');
+  const [secondaryError, setSecondaryError] = useState(false);
+
   const hasDiscount = Boolean(product.compareAtPrice && product.compareAtPrice > product.basePrice);
   const discountPercent = hasDiscount
     ? Math.round(((product.compareAtPrice! - product.basePrice) / product.compareAtPrice!) * 100)
     : 0;
 
+  const hasSecondary = Boolean(
+    product.secondaryImage && product.secondaryImage !== product.image && !secondaryError
+  );
+
   return (
-    <Link href={`/product/${product.slug}`} className="group flex flex-col gap-2.5">
-      <div className="relative aspect-square overflow-hidden rounded-lg bg-surface-secondary border border-border group-hover:border-neutral-300 transition-all duration-200">
+    <Link
+      href={`/product/${product.slug}`}
+      className="group flex flex-col gap-3 rounded-xl p-2 -m-2 transition-all duration-200 hover:-translate-y-0.5 hover:bg-surface-card hover:shadow-elevated"
+    >
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-surface-secondary border border-border group-hover:border-border-strong transition-colors duration-200">
         <Image
           src={imgSrc}
           alt={product.title}
           fill
           sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
-          className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
-          onError={() => setImgSrc("/images/placeholder.svg")}
+          className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+          onError={() => setImgSrc('/images/placeholder.svg')}
         />
+        {hasSecondary && (
+          <Image
+            src={product.secondaryImage!}
+            alt={`${product.title} alternate view`}
+            fill
+            sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
+            className="object-cover opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100"
+            onError={() => setSecondaryError(true)}
+          />
+        )}
         {hasDiscount && (
-          <span className="absolute left-2.5 top-2.5 bg-brand-700 text-white text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded shadow-sm">
-            {discountPercent}% OFF
+          <span className="absolute left-2.5 top-2.5 z-10 bg-crimson-600 text-white text-[10px] font-bold tracking-wider uppercase px-2 py-1 rounded shadow-sm tabular-nums">
+            FLAT {discountPercent}% OFF
           </span>
         )}
       </div>
+
       <div className="flex flex-col gap-1 px-0.5">
         {product.categoryName && (
-          <span className="text-[11px] uppercase tracking-wider font-semibold text-text-tertiary">
+          <span className="text-[11px] uppercase tracking-wider font-semibold text-gold-600">
             {product.categoryName}
           </span>
         )}
-        <h3 className="text-sm font-medium text-text line-clamp-2 group-hover:text-brand-700 transition-colors leading-snug">
+        <h3 className="text-sm sm:text-[15px] font-semibold text-text line-clamp-2 group-hover:text-brand-700 transition-colors leading-snug">
           {product.title}
         </h3>
         <div className="flex items-center gap-1.5 mt-0.5">
-          <StarRating rating={product.avgRating} />
-          <span className="text-xs text-text-tertiary">({product.reviewCount})</span>
+          <StarRating rating={product.avgRating} size="sm" readonly />
+          <span className="text-xs text-text-tertiary tabular-nums">({product.reviewCount})</span>
         </div>
-        <div className="flex items-baseline gap-2 mt-0.5">
-          <Price amount={product.basePrice} className="text-sm font-semibold text-text" />
-          {hasDiscount && (
-            <Price
-              amount={product.compareAtPrice!}
-              className="text-xs text-text-tertiary line-through"
-            />
-          )}
+        <div className="mt-1">
+          <Price amount={product.basePrice} compareAt={product.compareAtPrice} size="sm" />
         </div>
       </div>
     </Link>

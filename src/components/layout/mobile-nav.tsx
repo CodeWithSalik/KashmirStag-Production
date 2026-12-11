@@ -2,10 +2,10 @@
 
 import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { X } from 'lucide-react';
+import { X, ArrowRight } from 'lucide-react';
 import { mainNavLinks } from '@/config/navigation';
 import { SessionUser } from '@/providers/auth-provider';
-import { APP_NAME } from '@/config/constants';
+import { BrandMark } from '@/components/ui/brand-mark';
 
 interface MobileNavProps {
   isOpen: boolean;
@@ -44,13 +44,12 @@ export function MobileNav({ isOpen, onClose, user, logout }: MobileNavProps) {
 
       {/* Drawer */}
       <div className="fixed inset-y-0 left-0 z-[70] w-4/5 max-w-sm bg-surface shadow-card animate-in slide-in-from-left duration-300 flex flex-col">
-        <div className="flex items-center justify-between p-4 border-b border-border">
-          <span className="font-serif text-xl font-bold tracking-tight text-text">
-            Kashmir<span className="text-brand-700">Stag</span>
-          </span>
+        <div className="flex items-center justify-between p-4 border-b border-border bg-surface">
+          <BrandMark size="sm" />
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 -mr-2 text-text-secondary hover:text-text hover:bg-surface-secondary rounded-lg transition-colors"
+            className="w-11 h-11 -mr-2 flex items-center justify-center text-text-secondary hover:text-text hover:bg-surface-secondary rounded-lg transition-colors"
             aria-label="Close navigation menu"
           >
             <X className="w-5 h-5" strokeWidth={1.75} />
@@ -58,15 +57,16 @@ export function MobileNav({ isOpen, onClose, user, logout }: MobileNavProps) {
         </div>
 
         <div className="flex-1 overflow-y-auto py-4">
-          <nav className="flex flex-col px-2">
+          <nav className="flex flex-col px-3 gap-1" aria-label="Mobile Navigation">
             {mainNavLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 onClick={onClose}
-                className="px-4 py-3 text-base font-medium text-text hover:bg-surface-secondary hover:text-brand-600 rounded-md transition-colors"
+                className="flex items-center justify-between min-h-[44px] px-4 py-2.5 text-base font-medium text-text hover:bg-surface-secondary hover:text-brand-700 rounded-lg transition-colors"
               >
-                {link.label}
+                <span>{link.label}</span>
+                <ArrowRight className="w-4 h-4 text-text-tertiary" strokeWidth={1.75} />
               </Link>
             ))}
           </nav>

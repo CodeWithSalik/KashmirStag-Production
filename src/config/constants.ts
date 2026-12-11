@@ -1,8 +1,8 @@
 // ─── Application Constants ────────────────────────────────────────
 
-export const APP_NAME = 'KashmirStag';
-export const APP_DESCRIPTION = 'Premium fashion and lifestyle — authentic quality from Kashmir to your doorstep.';
-export const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+export const APP_NAME = 'Kashmir Stag';
+export const APP_DESCRIPTION = 'Authentic Kashmiri craftsmanship and quiet luxury — tailored velvet sets and heritage knitwear delivered across India.';
+export const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://kashmir-stag.vercel.app';
 
 // ─── Currency ────────────────────────────────────────────────────
 export const CURRENCY = 'INR';

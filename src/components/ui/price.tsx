@@ -30,8 +30,8 @@ export function Price({ amount, compareAt, size = 'md', className, ...props }: P
     : 0;
 
   return (
-    <div className={cn('flex flex-wrap items-center gap-2', className)} {...props}>
-      <span className={cn('text-brand-700', sizes[size].current)}>
+    <div className={cn('flex flex-wrap items-center gap-2 tabular-nums', className)} {...props}>
+      <span className={cn('text-brand-700 font-bold', sizes[size].current)}>
         {formatPrice(amount)}
       </span>
       
@@ -40,8 +40,8 @@ export function Price({ amount, compareAt, size = 'md', className, ...props }: P
           <span className={cn('text-text-tertiary line-through', sizes[size].compare)}>
             {formatPrice(compareAt)}
           </span>
-          <Badge variant="error" size="sm" className="ml-1">
-            -{discount}%
+          <Badge variant="error" size="sm" className="ml-0.5 font-bold uppercase tracking-wide">
+            {discount}% OFF
           </Badge>
         </>
       )}

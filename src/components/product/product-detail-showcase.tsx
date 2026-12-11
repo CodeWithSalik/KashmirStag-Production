@@ -73,25 +73,29 @@ export function ProductDetailShowcase({
 
       <div className="flex flex-col gap-6">
         <div>
-          <h1 className="text-3xl font-bold text-text mb-2">{product.title}</h1>
+          {product.category?.name && (
+            <span className="inline-block text-xs font-semibold uppercase tracking-widest text-gold-600 mb-1.5">
+              {product.category.name}
+            </span>
+          )}
+          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-text mb-2.5 leading-tight">
+            {product.title}
+          </h1>
           <div className="flex items-center gap-4">
-            <div className="flex items-center gap-1">
-              <StarRating rating={product.avgRating || 0} />
-              <span className="text-sm text-text-secondary">
+            <div className="flex items-center gap-1.5">
+              <StarRating rating={product.avgRating || 0} size="sm" readonly />
+              <span className="text-sm text-text-secondary tabular-nums">
                 ({product.reviewCount || 0} reviews)
               </span>
             </div>
           </div>
         </div>
 
-        <div className="flex items-baseline gap-3">
-          <Price amount={activePrice} className="text-2xl font-bold text-brand-700" />
-          {activeCompareAtPrice && activeCompareAtPrice > activePrice && (
-            <Price
-              amount={activeCompareAtPrice}
-              className="text-lg text-text-secondary line-through"
-            />
-          )}
+        <div className="space-y-2">
+          <Price amount={activePrice} compareAt={activeCompareAtPrice} size="lg" />
+          <p className="text-xs font-medium text-brand-700 bg-brand-50 border border-brand-200/70 rounded-lg px-3 py-2 inline-flex items-center gap-1.5">
+            <span>Extra <strong className="text-crimson-600">30% OFF</strong> at checkout with code <strong className="font-mono">KASHMIR30</strong> (orders ₹999+)</span>
+          </p>
         </div>
 
         <div className="prose prose-sm text-text-secondary whitespace-pre-line">

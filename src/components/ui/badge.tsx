@@ -14,12 +14,12 @@ export function Badge({
   ...props
 }: BadgeProps) {
   const variants = {
-    default: 'bg-surface-tertiary text-text-secondary',
-    success: 'bg-green-100 text-green-800',
-    warning: 'bg-yellow-100 text-yellow-800',
-    error: 'bg-red-100 text-red-800',
-    info: 'bg-blue-100 text-blue-800',
-    brand: 'bg-brand-100 text-brand-800',
+    default: 'bg-surface-secondary text-text-secondary border border-border',
+    success: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
+    warning: 'bg-gold-50 text-gold-700 border border-gold-200',
+    error: 'bg-crimson-600 text-white',
+    info: 'bg-brand-50 text-brand-700 border border-brand-200',
+    brand: 'bg-brand-700 text-white',
   };
 
   const sizes = {

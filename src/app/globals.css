@@ -13,39 +13,77 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
+    overflow-x: hidden;
   }
 
   body {
     background-color: theme('colors.surface.DEFAULT');
     color: theme('colors.text.DEFAULT');
+    overflow-x: hidden;
+    font-size: 1rem;
+    line-height: 1.6;
     @apply font-sans;
   }
 
-  /* Ensure images are responsive by default */
+  /* Prevent iOS Safari zoom & squinting on mobile inputs */
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+
   img,
   video {
     max-width: 100%;
     height: auto;
   }
 
-  /* Remove default focus outlines, replaced by custom focus-visible rings */
   :focus:not(:focus-visible) {
     outline: none;
   }
 
   :focus-visible {
-    outline: 2px solid theme('colors.brand.600');
+    outline: 2px solid theme('colors.brand.700');
     outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
 
 @layer components {
-  /* Container utility matching common page widths */
   .container-page {
     @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
   }
 
   .container-narrow {
     @apply mx-auto w-full max-w-3xl px-4 sm:px-6;
+  }
+
+  .hero-scrim {
+    background: linear-gradient(
+      to top,
+      rgba(15, 23, 20, 0.86),
+      rgba(15, 23, 20, 0.28) 58%,
+      rgba(15, 23, 20, 0.12)
+    );
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }

@@ -54,7 +54,7 @@ export function StarRating({ value, rating, onChange, size = 'md', readonly = fa
             className={cn(
               sizes[size],
               readonly ? 'cursor-default' : 'cursor-pointer transition-transform hover:scale-110',
-              isFilled || isHalf ? 'text-brand-500' : 'text-surface-tertiary'
+              isFilled || isHalf ? 'text-gold-500' : 'text-border-strong'
             )}
             onMouseMove={(e) => handleMouseMove(e, index)}
             onMouseLeave={() => !readonly && setHoverValue(null)}

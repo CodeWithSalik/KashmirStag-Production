@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="#0F3D2E" stroke="#C68B2C" stroke-width="2.5"/>
+  <!-- Minimalist Symmetrical Kashmir Stag Antlers & Crest -->
+  <path
+    d="M32 50V33M32 34C25.5 34 21 29.5 19.5 23.5C18.5 19.5 16.5 16.5 13 14.5M19.5 23.5C17 22 14.5 22 12 23M22.5 28.5C21.5 25 22 21 24.5 17.5M32 34C38.5 34 43 29.5 44.5 23.5C45.5 19.5 47.5 16.5 51 14.5M44.5 23.5C47 22 49.5 22 52 23M41.5 28.5C42.5 25 42 21 39.5 17.5"
+    stroke="#C68B2C"
+    stroke-width="3.2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M27.5 36.5L32 42.5L36.5 36.5L32 32.5L27.5 36.5Z"
+    fill="#FAF9F6"
+  />
+  <circle cx="32" cy="14" r="2.2" fill="#C68B2C"/>
+</svg>

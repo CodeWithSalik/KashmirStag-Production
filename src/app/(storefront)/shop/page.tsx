@@ -63,6 +63,7 @@ export default async function ShopPage({
     title: doc.title,
     slug: doc.slug,
     image: doc.images?.[0] || "",
+    secondaryImage: doc.images?.[1],
     basePrice: doc.basePrice,
     compareAtPrice: doc.compareAtPrice,
     avgRating: doc.avgRating || 0,

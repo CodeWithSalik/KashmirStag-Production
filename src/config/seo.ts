@@ -1,21 +1,23 @@
 import { APP_NAME, APP_DESCRIPTION, APP_URL } from './constants';
 
 export const defaultSeo = {
-  title: `${APP_NAME} - Premium Fashion & Lifestyle`,
+  title: `${APP_NAME} — Rare as the Stag. Crafted to Stay.`,
   description: APP_DESCRIPTION,
   metadataBase: new URL(APP_URL),
   openGraph: {
     type: 'website',
     locale: 'en_IN',
     siteName: APP_NAME,
-    title: `${APP_NAME} - Premium Fashion & Lifestyle`,
+    title: `${APP_NAME} — Authentic Kashmiri Craftsmanship & Quiet Luxury`,
     description: APP_DESCRIPTION,
     url: APP_URL,
+    images: [{ url: `${APP_URL}/home.png`, width: 1200, height: 630, alt: APP_NAME }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: `${APP_NAME} - Premium Fashion & Lifestyle`,
+    title: `${APP_NAME} — Authentic Kashmiri Craftsmanship`,
     description: APP_DESCRIPTION,
+    images: [`${APP_URL}/home.png`],
   },
 };
 
@@ -66,4 +68,3 @@ export function generateCategorySeo(category: { name: string; description?: stri
     },
   };
 }
-
