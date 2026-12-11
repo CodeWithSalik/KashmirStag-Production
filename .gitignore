@@ -31,3 +31,6 @@ yarn-error.log*
 
 # vercel
 .vercel
+
+# runtime uploaded assets (stored in MongoDB, not committed to repo)
+/public/uploads/

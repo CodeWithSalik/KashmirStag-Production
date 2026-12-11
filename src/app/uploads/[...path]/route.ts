@@ -1,8 +1,47 @@
 import { NextRequest, NextResponse } from 'next/server';
-import path from 'path';
-import { promises as fs } from 'fs';
 import { connectDB } from '@/lib/db';
 import UploadedImage from '@/models/UploadedImage';
+
+function extractImageBytes(raw: unknown): Uint8Array | null {
+  if (!raw) return null;
+
+  if (Buffer.isBuffer(raw) || raw instanceof Uint8Array) {
+    return raw.byteLength > 0 ? new Uint8Array(raw) : null;
+  }
+
+  // Mongoose .lean() returns MongoDB BSON Binary objects for Buffer fields
+  if (typeof raw === 'object') {
+    const maybeBinary = raw as {
+      buffer?: Uint8Array | ArrayBuffer;
+      position?: number;
+      type?: string;
+      data?: number[];
+    };
+
+    if (maybeBinary.buffer instanceof Uint8Array) {
+      const length =
+        typeof maybeBinary.position === 'number' && maybeBinary.position >= 0
+          ? Math.min(maybeBinary.position, maybeBinary.buffer.byteLength)
+          : maybeBinary.buffer.byteLength;
+      return length > 0 ? new Uint8Array(maybeBinary.buffer.subarray(0, length)) : null;
+    }
+
+    if (maybeBinary.buffer instanceof ArrayBuffer) {
+      const view = new Uint8Array(maybeBinary.buffer);
+      const length =
+        typeof maybeBinary.position === 'number' && maybeBinary.position >= 0
+          ? Math.min(maybeBinary.position, view.byteLength)
+          : view.byteLength;
+      return length > 0 ? view.slice(0, length) : null;
+    }
+
+    if (maybeBinary.type === 'Buffer' && Array.isArray(maybeBinary.data) && maybeBinary.data.length > 0) {
+      return new Uint8Array(maybeBinary.data);
+    }
+  }
+
+  return null;
+}
 
 export async function GET(
   request: NextRequest,
@@ -21,38 +60,19 @@ export async function GET(
 
     const pathname = `/uploads/${safeRelativePath}`;
 
-    // 1. Check local filesystem first
-    try {
-      const diskPath = path.join(process.cwd(), 'public', 'uploads', safeRelativePath);
-      const fileBuffer = await fs.readFile(diskPath);
-      
-      const ext = path.extname(safeRelativePath).toLowerCase();
-      let contentType = 'application/octet-stream';
-      if (ext === '.jpg' || ext === '.jpeg') contentType = 'image/jpeg';
-      else if (ext === '.png') contentType = 'image/png';
-      else if (ext === '.webp') contentType = 'image/webp';
-
-      return new Response(new Uint8Array(fileBuffer), {
-        headers: {
-          'Content-Type': contentType,
-          'Cache-Control': 'public, max-age=31536000, immutable',
-        },
-      });
-    } catch (diskErr) {
-      // Not on local disk; fallback to MongoDB Atlas
-    }
-
-    // 2. Query MongoDB Atlas
+    // Query MongoDB Atlas (single source of truth for uploaded images)
     await connectDB();
     const imageDoc = await UploadedImage.findOne({ pathname }).lean();
 
-    if (!imageDoc || !imageDoc.data) {
+    const imageBytes = extractImageBytes(imageDoc?.data);
+    if (!imageDoc || !imageBytes) {
       return new NextResponse('Image Not Found', { status: 404 });
     }
 
-    return new Response(new Uint8Array(imageDoc.data), {
+    return new Response(new Uint8Array(imageBytes), {
       headers: {
         'Content-Type': imageDoc.contentType || 'image/jpeg',
+        'Content-Length': String(imageBytes.byteLength),
         'Cache-Control': 'public, max-age=31536000, immutable',
       },
     });
