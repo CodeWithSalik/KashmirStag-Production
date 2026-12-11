@@ -15,7 +15,8 @@ import {
   Truck, 
   MapPin, 
   ExternalLink,
-  AlertCircle 
+  AlertCircle,
+  FileDown
 } from "lucide-react";
 
 function getStatusBadgeClass(status: string) {
@@ -221,6 +222,17 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
               <span>Payment Status</span>
               <span className="font-semibold uppercase tracking-wider text-text">{order.paymentStatus || 'Paid'}</span>
             </div>
+            {['paid', 'partially_refunded', 'refunded'].includes(order.paymentStatus) && (
+              <div className="pt-3 border-t border-border mt-3">
+                <a
+                  href={`/api/orders/${order.orderId}/invoice`}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-border bg-surface-secondary px-4 py-2.5 text-xs font-semibold text-text hover:bg-brand-50 hover:text-brand-800 hover:border-brand-300 transition-colors"
+                >
+                  <FileDown className="w-4 h-4" />
+                  Download GST Tax Invoice (PDF)
+                </a>
+              </div>
+            )}
           </div>
         </div>
       </div>

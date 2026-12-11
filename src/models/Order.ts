@@ -69,6 +69,24 @@ export interface IOrder extends Document {
     refundId?: string;
     refundAmount?: number;
   };
+  invoice?: {
+    invoiceNumber: string;
+    financialYear: string;
+    issuedAt: Date;
+    placeOfSupply: string;
+    placeOfSupplyCode: string;
+    supplyType: 'intra_state' | 'inter_state';
+    sellerGstin: string;
+    customerGstin?: string;
+    taxableValue: number;
+    cgstAmount: number;
+    sgstAmount: number;
+    igstAmount: number;
+    totalTaxAmount: number;
+    grandTotal: number;
+    creditNoteNumber?: string;
+    creditNoteIssuedAt?: Date;
+  };
   notificationsSent?: string[];
   notes?: string;
   createdAt: Date;
@@ -145,6 +163,24 @@ const orderSchema = new Schema<IOrder>(
       refundId: { type: String },
       refundAmount: { type: Number },
     },
+    invoice: {
+      invoiceNumber: { type: String },
+      financialYear: { type: String },
+      issuedAt: { type: Date },
+      placeOfSupply: { type: String },
+      placeOfSupplyCode: { type: String },
+      supplyType: { type: String, enum: ['intra_state', 'inter_state'] },
+      sellerGstin: { type: String },
+      customerGstin: { type: String },
+      taxableValue: { type: Number },
+      cgstAmount: { type: Number },
+      sgstAmount: { type: Number },
+      igstAmount: { type: Number },
+      totalTaxAmount: { type: Number },
+      grandTotal: { type: Number },
+      creditNoteNumber: { type: String },
+      creditNoteIssuedAt: { type: Date },
+    },
     notificationsSent: { type: [String], default: [] },
     notes: { type: String },
   },
@@ -158,5 +194,6 @@ orderSchema.index({ email: 1 });
 orderSchema.index({ status: 1 });
 orderSchema.index({ paymentStatus: 1 });
 orderSchema.index({ createdAt: -1 });
+orderSchema.index({ 'invoice.invoiceNumber': 1 }, { unique: true, sparse: true });
 
 export default (mongoose.models.Order as mongoose.Model<IOrder>) || mongoose.model<IOrder>('Order', orderSchema);

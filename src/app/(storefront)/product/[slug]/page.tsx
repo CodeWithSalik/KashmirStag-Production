@@ -1,26 +1,26 @@
+import { cache, Suspense } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connectDB } from "@/lib/db";
-import Product from '@/models/Product';
-import ProductVariant from '@/models/ProductVariant';
-import Category from '@/models/Category';
-import { ProductGallery } from "@/components/product/product-gallery";
+import Product from "@/models/Product";
+import ProductVariant from "@/models/ProductVariant";
+import Category from "@/models/Category";
+import { ProductDetailShowcase } from "@/components/product/product-detail-showcase";
 import { ProductReviews } from "@/components/product/product-reviews";
 import { RelatedProducts } from "@/components/product/related-products";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
-import { Price } from "@/components/ui/price";
-import { StarRating } from "@/components/ui/star-rating";
-import { AddToCartButton } from "./add-to-cart-button";
-import { Truck, RotateCcw, ShieldCheck } from "lucide-react";
-
 import { generateProductSeo } from "@/config/seo";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
+
+const getProductBySlug = cache(async (slug: string) => {
+  await connectDB();
+  return Product.findOne({ slug, status: "active" }).lean() as Promise<any>;
+});
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  await connectDB();
-  const product = await Product.findOne({ slug }).lean() as any;
+  const product = await getProductBySlug(slug);
   if (!product) return { title: "Product Not Found | KashmirStag" };
   return generateProductSeo({
     name: product.title,
@@ -30,43 +30,60 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   });
 }
 
+function RelatedProductsSkeleton() {
+  return (
+    <div className="space-y-6 animate-pulse">
+      <div className="h-7 w-48 rounded bg-surface-secondary" />
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="space-y-2.5">
+            <div className="aspect-square rounded-lg bg-surface-secondary border border-border" />
+            <div className="h-4 w-3/4 rounded bg-surface-secondary" />
+            <div className="h-4 w-1/3 rounded bg-surface-secondary" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default async function ProductDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  await connectDB();
-  
-  const productDoc = await Product.findOne({ slug, status: 'active' }).lean() as any;
+  const productDoc = await getProductBySlug(slug);
   if (!productDoc) notFound();
 
-  // Find category if exists
-  let categoryDoc = null;
-  if (productDoc.categoryId) {
-    categoryDoc = await Category.findById(productDoc.categoryId).lean() as any;
-  }
+  const [categoryDoc, variantsDocs] = await Promise.all([
+    productDoc.categoryId
+      ? (Category.findById(productDoc.categoryId).select("name slug").lean() as Promise<any>)
+      : Promise.resolve(null),
+    ProductVariant.find({
+      productId: productDoc._id,
+      isActive: true,
+    }).lean() as Promise<any[]>,
+  ]);
 
-  // Find variants
-  const variantsDocs = (await ProductVariant.find({ 
-    productId: productDoc._id,
-    isActive: true 
-  }).lean()) as any[];
+  const product = JSON.parse(
+    JSON.stringify({
+      ...productDoc,
+      _id: productDoc._id.toString(),
+      categoryId: productDoc.categoryId ? productDoc.categoryId.toString() : null,
+      collectionIds: Array.isArray(productDoc.collectionIds)
+        ? productDoc.collectionIds.map((id: any) => id.toString())
+        : [],
+      category: categoryDoc ? { ...categoryDoc, _id: categoryDoc._id.toString() } : null,
+    })
+  );
 
-  // Serialize productDoc and variantsDocs into plain JSON objects for Client Components (RSC boundary)
-  const product = JSON.parse(JSON.stringify({ 
-    ...productDoc, 
-    _id: productDoc._id.toString(),
-    categoryId: productDoc.categoryId ? productDoc.categoryId.toString() : null,
-    collectionIds: Array.isArray(productDoc.collectionIds) ? productDoc.collectionIds.map((id: any) => id.toString()) : [],
-    category: categoryDoc ? { ...categoryDoc, _id: categoryDoc._id.toString() } : null 
-  }));
-  
-  const variants = JSON.parse(JSON.stringify(
-    variantsDocs.map(v => ({ 
-      ...v, 
-      _id: v._id.toString(), 
-      productId: v.productId ? v.productId.toString() : '',
-      product: v.productId ? v.productId.toString() : '' 
-    }))
-  ));
+  const variants = JSON.parse(
+    JSON.stringify(
+      variantsDocs.map((v) => ({
+        ...v,
+        _id: v._id.toString(),
+        productId: v.productId ? v.productId.toString() : "",
+        product: v.productId ? v.productId.toString() : "",
+      }))
+    )
+  );
 
   const breadcrumbItems = [
     { label: "Home", href: "/" },
@@ -78,27 +95,27 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
   breadcrumbItems.push({ label: product.title, href: `/product/${product.slug}` });
 
   const productJsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
+    "@context": "https://schema.org",
+    "@type": "Product",
     name: product.title,
     description: product.description,
     image: product.images && product.images.length > 0 ? product.images : undefined,
     brand: {
-      '@type': 'Brand',
-      name: 'KashmirStag',
+      "@type": "Brand",
+      name: "KashmirStag",
     },
     offers: {
-      '@type': 'Offer',
+      "@type": "Offer",
       price: (product.basePrice / 100).toFixed(2),
-      priceCurrency: 'INR',
+      priceCurrency: "INR",
       availability: variants.some((v: any) => (v.availableQty || 0) > 0)
-        ? 'https://schema.org/InStock'
-        : 'https://schema.org/OutOfStock',
-      url: `${process.env.NEXT_PUBLIC_APP_URL || 'https://kashmirstag.com'}/product/${product.slug}`,
+        ? "https://schema.org/InStock"
+        : "https://schema.org/OutOfStock",
+      url: `${process.env.NEXT_PUBLIC_APP_URL || "https://kashmirstag.com"}/product/${product.slug}`,
     },
     ...(product.reviewCount > 0 && {
       aggregateRating: {
-        '@type': 'AggregateRating',
+        "@type": "AggregateRating",
         ratingValue: product.avgRating,
         reviewCount: product.reviewCount,
       },
@@ -113,56 +130,20 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
       />
       <Breadcrumb items={breadcrumbItems} className="mb-6" />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-12 mb-16">
-        <ProductGallery images={product.images || []} title={product.title} />
-        
-        <div className="flex flex-col gap-6">
-          <div>
-            <h1 className="text-3xl font-bold text-text mb-2">{product.title}</h1>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-1">
-                <StarRating rating={product.avgRating || 0} />
-                <span className="text-sm text-text-secondary">({product.reviewCount || 0} reviews)</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-baseline gap-3">
-            <Price amount={product.basePrice} className="text-2xl font-bold text-brand-700" />
-            {product.compareAtPrice && product.compareAtPrice > product.basePrice && (
-              <Price amount={product.compareAtPrice} className="text-lg text-text-secondary line-through" />
-            )}
-          </div>
-
-          <div className="prose prose-sm text-text-secondary whitespace-pre-line">
-            {product.description}
-          </div>
-
-          <AddToCartButton product={product} variants={variants} />
-
-          <div className="border-t border-border pt-6 mt-6 space-y-3 bg-surface-secondary/50 p-4 rounded-xl border border-border">
-            <div className="flex items-center gap-3 text-xs text-text-secondary">
-              <Truck className="w-4 h-4 text-brand-700 shrink-0" />
-              <span><strong className="text-text">Free Express Shipping</strong> on all orders above ₹999</span>
-            </div>
-            <div className="flex items-center gap-3 text-xs text-text-secondary">
-              <RotateCcw className="w-4 h-4 text-brand-700 shrink-0" />
-              <span><strong className="text-text">7-Day Easy Returns</strong> — full refund or exchange</span>
-            </div>
-            <div className="flex items-center gap-3 text-xs text-text-secondary">
-              <ShieldCheck className="w-4 h-4 text-brand-700 shrink-0" />
-              <span><strong className="text-text">Authentic Guarantee</strong> — master-crafted Kashmiri quality</span>
-            </div>
-          </div>
-        </div>
-      </div>
+      <ProductDetailShowcase product={product} variants={variants} />
 
       <div className="mb-16">
-        <ProductReviews productId={product._id} avgRating={product.avgRating || 0} reviewCount={product.reviewCount || 0} />
+        <ProductReviews
+          productId={product._id}
+          avgRating={product.avgRating || 0}
+          reviewCount={product.reviewCount || 0}
+        />
       </div>
 
       {product.categoryId && (
-        <RelatedProducts productId={product._id} categoryId={product.categoryId.toString()} />
+        <Suspense fallback={<RelatedProductsSkeleton />}>
+          <RelatedProducts productId={product._id} categoryId={product.categoryId.toString()} />
+        </Suspense>
       )}
     </div>
   );

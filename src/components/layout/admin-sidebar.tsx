@@ -18,6 +18,7 @@ import {
   Ticket, 
   Star, 
   BarChart3, 
+  FileSpreadsheet,
   Settings,
   Menu, 
   X 
@@ -32,6 +33,7 @@ const getIconForLabel = (label: string) => {
     case 'collections': return <Layers {...iconProps} />;
     case 'inventory': return <Boxes {...iconProps} />;
     case 'orders': return <ShoppingBag {...iconProps} />;
+    case 'accounting & gst': return <FileSpreadsheet {...iconProps} />;
     case 'customers': return <Users {...iconProps} />;
     case 'coupons': return <Ticket {...iconProps} />;
     case 'reviews': return <Star {...iconProps} />;

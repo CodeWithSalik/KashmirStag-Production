@@ -17,7 +17,7 @@ import {
 } from '@/config/constants';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowLeft, ExternalLink } from 'lucide-react';
+import { ArrowLeft, ExternalLink, FileDown, FileText } from 'lucide-react';
 
 export default function OrderDetailPage() {
   const params = useParams();
@@ -182,11 +182,20 @@ export default function OrderDetailPage() {
             Payment: {order.paymentStatus}
           </Badge>
         </div>
-        {order && isCancellableStatus(order.status) && (
-          <Button variant="outline" className="text-red-500 border-red-500 hover:bg-red-50" onClick={handleCancelOrder} disabled={updating}>
-            Cancel Order
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {order && ['paid', 'partially_refunded', 'refunded'].includes(order.paymentStatus) && (
+            <Button variant="outline" size="sm" asChild>
+              <a href={`/api/admin/orders/${order.orderId}/invoice`} target="_blank" rel="noopener noreferrer">
+                <FileDown className="w-4 h-4 mr-1.5" /> Tax Invoice PDF
+              </a>
+            </Button>
+          )}
+          {order && isCancellableStatus(order.status) && (
+            <Button variant="outline" className="text-red-500 border-red-500 hover:bg-red-50" onClick={handleCancelOrder} disabled={updating}>
+              Cancel Order
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -247,6 +256,49 @@ export default function OrderDetailPage() {
         </div>
 
         <div className="space-y-6">
+          <Card className="p-6 space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold flex items-center gap-2">
+                <FileText className="w-4 h-4 text-brand-700" />
+                GST Tax Invoice
+              </h2>
+            </div>
+            {['paid', 'partially_refunded', 'refunded'].includes(order.paymentStatus) ? (
+              <div className="text-sm space-y-2 text-text-secondary">
+                <p>
+                  <strong>Invoice No:</strong>{' '}
+                  <span className="font-mono text-text font-semibold">
+                    {order.invoice?.invoiceNumber || 'Auto-assigns on download'}
+                  </span>
+                </p>
+                {order.invoice?.creditNoteNumber && (
+                  <p>
+                    <strong>Credit Note:</strong>{' '}
+                    <span className="font-mono text-rose-600 font-semibold">{order.invoice.creditNoteNumber}</span>
+                  </p>
+                )}
+                <p><strong>GSTIN:</strong> <span className="font-mono">PVMPS4360B1ZG</span></p>
+                <p><strong>Authorised Signatory:</strong> Pirzada Salik Hilal</p>
+                <div className="flex flex-wrap gap-2 pt-2">
+                  <Button size="sm" asChild>
+                    <a href={`/api/admin/orders/${order.orderId}/invoice`}>
+                      <FileDown className="w-4 h-4 mr-1.5" /> Download PDF
+                    </a>
+                  </Button>
+                  <Button variant="outline" size="sm" asChild>
+                    <a href={`/api/admin/orders/${order.orderId}/invoice?inline=1`} target="_blank" rel="noopener noreferrer">
+                      Preview
+                    </a>
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-text-secondary bg-surface-secondary p-3 rounded-md border border-border">
+                Tax Invoice is generated automatically once payment is confirmed (current payment status: <strong className="capitalize">{order.paymentStatus}</strong>).
+              </p>
+            )}
+          </Card>
+
           <Card className="p-6 space-y-3">
             <h2 className="text-lg font-semibold">Customer & Shipping</h2>
             <div className="text-sm space-y-1 text-text-secondary">

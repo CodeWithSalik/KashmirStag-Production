@@ -5,7 +5,7 @@ import Category from '@/models/Category';
 import Product from '@/models/Product';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata = {
   title: 'Categories | KashmirStag',
@@ -14,21 +14,37 @@ export const metadata = {
 
 export default async function CategoriesPage() {
   await connectDB();
-  const categories = await Category.find({ isActive: { $ne: false } }).sort({ sortOrder: 1 }).lean();
+  const categories = await Category.find({ isActive: { $ne: false } })
+    .select('name slug description image sortOrder')
+    .sort({ sortOrder: 1 })
+    .lean();
 
-  // Get product count per category
-  const categoriesWithCount = await Promise.all(
-    categories.map(async (cat: any) => {
-      const count = await Product.countDocuments({
-        $or: [{ categoryId: cat._id }, { category: cat._id }],
-        status: 'active',
-      });
-      return {
-        ...cat,
-        productCount: count,
-      };
-    })
+  const categoryIds = categories.map((c: any) => c._id);
+  const countAggregations = categoryIds.length
+    ? await Product.aggregate([
+        {
+          $match: {
+            status: 'active',
+            $or: [{ categoryId: { $in: categoryIds } }, { category: { $in: categoryIds } }],
+          },
+        },
+        {
+          $group: {
+            _id: { $ifNull: ['$categoryId', '$category'] },
+            count: { $sum: 1 },
+          },
+        },
+      ])
+    : [];
+
+  const countMap = new Map<string, number>(
+    countAggregations.map((item: any) => [item._id?.toString(), item.count])
   );
+
+  const categoriesWithCount = categories.map((cat: any) => ({
+    ...cat,
+    productCount: countMap.get(cat._id.toString()) || 0,
+  }));
 
   return (
     <div className="container mx-auto px-4 py-8">

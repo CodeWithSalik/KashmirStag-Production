@@ -1,9 +1,11 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/providers/auth-provider';
 import { CartProvider } from '@/providers/cart-provider';
 import { ToastProvider } from '@/providers/toast-provider';
+import { NavigationProgress } from '@/components/layout/navigation-progress';
 import { APP_NAME, APP_DESCRIPTION } from '@/config/constants';
 import { developerConfig } from '@/config/navigation';
 import { Analytics } from "@vercel/analytics/next"
@@ -108,6 +110,9 @@ export default function RootLayout({
         <AuthProvider>
           <CartProvider>
             <ToastProvider>
+              <Suspense fallback={null}>
+                <NavigationProgress />
+              </Suspense>
               {children}
             </ToastProvider>
           </CartProvider>

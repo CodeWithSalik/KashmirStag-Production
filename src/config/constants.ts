@@ -161,3 +161,17 @@ export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
 // ─── Payment Gateways ───────────────────────────────────────────
 export const PAYMENT_GATEWAYS = ['razorpay', 'cod'] as const;
 export type PaymentGateway = (typeof PAYMENT_GATEWAYS)[number];
+
+// ─── Business Legal & Tax Identity ──────────────────────────────
+export const BUSINESS_LEGAL_INFO = {
+  tradeName: 'KashmirStag',
+  legalName: 'Pirzada Salik Hilal',
+  gstin: 'PVMPS4360B1ZG',
+  authorisedSignatory: 'Pirzada Salik Hilal',
+  signatureText: 'SALIK',
+  stateName: 'Jammu and Kashmir',
+  stateCode: '01',
+  addressLine1: 'Srinagar, Kashmir',
+  addressLine2: 'Jammu & Kashmir - 190001, India',
+  email: 'support@kashmirstag.com',
+} as const;

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ORDER_STATUSES, CURRENCY_SYMBOL, CURRENCY_SUBUNIT } from '@/config/constants';
 import Link from 'next/link';
-import { RefreshCw, Search, X } from 'lucide-react';
+import { RefreshCw, Search, X, FileDown } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 function AdminOrdersContent() {
@@ -143,9 +143,18 @@ function AdminOrdersContent() {
       key: 'actions',
       label: 'Actions',
       render: (row: any) => (
-        <Button variant="outline" size="sm" asChild>
-          <Link href={`/admin/orders/${row.id}`}>Manage</Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" asChild>
+            <Link href={`/admin/orders/${row.id}`}>Manage</Link>
+          </Button>
+          {['paid', 'partially_refunded', 'refunded'].includes(row.paymentStatus) && (
+            <Button variant="outline" size="sm" asChild title="Download Tax Invoice PDF">
+              <a href={`/api/admin/orders/${row.id}/invoice`}>
+                <FileDown className="w-3.5 h-3.5 mr-1" /> Invoice
+              </a>
+            </Button>
+          )}
+        </div>
       ),
     },
   ];

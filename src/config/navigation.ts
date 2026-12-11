@@ -20,6 +20,7 @@ export const adminNavLinks = [
   { label: 'Collections', href: '/admin/collections' },
   { label: 'Inventory', href: '/admin/inventory' },
   { label: 'Orders', href: '/admin/orders' },
+  { label: 'Accounting & GST', href: '/admin/accounting' },
   { label: 'Customers', href: '/admin/customers' },
   { label: 'Coupons', href: '/admin/coupons' },
   { label: 'Reviews', href: '/admin/reviews' },

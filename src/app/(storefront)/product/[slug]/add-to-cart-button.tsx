@@ -8,10 +8,26 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Minus, Plus, ShoppingBag, ArrowRight } from "lucide-react";
 
-export function AddToCartButton({ product, variants }: { product: any, variants: any[] }) {
+export function AddToCartButton({
+  product,
+  variants,
+  selectedVariant: controlledVariant,
+  onVariantChange,
+}: {
+  product: any;
+  variants: any[];
+  selectedVariant?: any;
+  onVariantChange?: (variant: any) => void;
+}) {
   const { addItem } = useCart();
   const { toast } = useToast();
-  const [selectedVariant, setSelectedVariant] = useState<any>(variants[0] || null);
+  const [internalVariant, setInternalVariant] = useState<any>(variants[0] || null);
+  const selectedVariant = controlledVariant !== undefined ? controlledVariant : internalVariant;
+
+  const handleVariantChange = (variant: any) => {
+    setInternalVariant(variant);
+    onVariantChange?.(variant);
+  };
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState(false);
@@ -47,7 +63,7 @@ export function AddToCartButton({ product, variants }: { product: any, variants:
         <VariantSelector
           variants={variants}
           selectedVariant={selectedVariant}
-          onVariantChange={setSelectedVariant}
+          onVariantChange={handleVariantChange}
         />
       )}
 

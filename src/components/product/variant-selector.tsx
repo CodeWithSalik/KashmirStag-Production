@@ -23,8 +23,13 @@ export function VariantSelector({
 
   const handleColorChange = (color: string) => {
     setSelectedColor(color);
-    const newVariant = variants.find(v => v.color === color && v.size === selectedSize) 
-      || variants.find(v => v.color === color);
+    const matchingVariants = variants.filter((v) => v.color === color);
+    const newVariant =
+      matchingVariants.find((v) => v.size === selectedSize && (v.availableQty ?? 0) > 0) ||
+      matchingVariants.find((v) => v.size === selectedSize) ||
+      matchingVariants.find((v) => (v.availableQty ?? 0) > 0) ||
+      matchingVariants[0];
+
     if (newVariant) {
       if (newVariant.size !== selectedSize) setSelectedSize(newVariant.size || null);
       onVariantChange(newVariant);
@@ -33,8 +38,13 @@ export function VariantSelector({
 
   const handleSizeChange = (size: string) => {
     setSelectedSize(size);
-    const newVariant = variants.find(v => v.size === size && v.color === selectedColor)
-      || variants.find(v => v.size === size);
+    const matchingVariants = variants.filter((v) => v.size === size);
+    const newVariant =
+      matchingVariants.find((v) => v.color === selectedColor && (v.availableQty ?? 0) > 0) ||
+      matchingVariants.find((v) => v.color === selectedColor) ||
+      matchingVariants.find((v) => (v.availableQty ?? 0) > 0) ||
+      matchingVariants[0];
+
     if (newVariant) {
       if (newVariant.color !== selectedColor) setSelectedColor(newVariant.color || null);
       onVariantChange(newVariant);
@@ -64,11 +74,13 @@ export function VariantSelector({
               return (
                 <button
                   key={c.color}
+                  type="button"
                   onClick={() => handleColorChange(c.color!)}
                   aria-label={`Select color ${c.color}`}
+                  aria-pressed={isSelected}
                   title={c.color}
                   className={cn(
-                    "h-8 w-8 rounded-full border transition-all relative flex items-center justify-center",
+                    "h-8 w-8 rounded-full border transition-all relative flex items-center justify-center cursor-pointer",
                     isSelected
                       ? "border-brand-700 ring-2 ring-brand-700 ring-offset-2 scale-105"
                       : "border-border hover:border-text-secondary hover:scale-105"

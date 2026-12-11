@@ -239,6 +239,12 @@ export async function updateOrderStatus(
       sendOrderStatusUpdate(updatedOrder.email, updatedOrder, 'returned', comment || 'Order return completed')
     );
   } else if (newStatus === 'refunded') {
+    try {
+      const { issueInvoiceForOrder } = await import('./invoice.service');
+      await issueInvoiceForOrder(updatedOrder);
+    } catch (invErr: any) {
+      console.warn(`[Order:Invoice] Credit note sync skipped for ${updatedOrder.orderId}:`, invErr?.message || invErr);
+    }
     await recordAndSendOrderNotification(updatedOrder, 'refunded', () =>
       sendOrderStatusUpdate(updatedOrder.email, updatedOrder, 'refunded', comment || 'Refund processed')
     );
@@ -549,6 +555,14 @@ export async function confirmPayment(gatewayOrderId: string, paymentId: string) 
     }
 
     if (updatedOrder) {
+      // Automatically generate official sequential GST Tax Invoice right after payment confirmation
+      try {
+        const { issueInvoiceForOrder } = await import('./invoice.service');
+        await issueInvoiceForOrder(updatedOrder, { issuedAt: new Date() });
+      } catch (invErr: any) {
+        console.error(`[Order:Invoice] Automatic invoice generation failed for ${updatedOrder.orderId}:`, invErr?.message || invErr);
+      }
+
       // Atomically dispatch order confirmation email
       await recordAndSendOrderNotification(updatedOrder, 'confirmed', () =>
         sendOrderConfirmation(updatedOrder.email, {

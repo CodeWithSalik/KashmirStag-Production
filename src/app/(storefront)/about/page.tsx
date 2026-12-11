@@ -1,6 +1,5 @@
 import { Metadata } from 'next';
-import Image from 'next/image';
-import { APP_NAME } from '@/config/constants';
+import { APP_NAME, BUSINESS_LEGAL_INFO } from '@/config/constants';
 
 export const metadata: Metadata = {
   title: `About Us | ${APP_NAME}`,
@@ -72,6 +71,30 @@ export default function AboutPage() {
               <p className="text-sm">Dedicated to providing an exceptional experience from discovery to delivery.</p>
             </li>
           </ul>
+        </div>
+
+        <div className="mt-12 rounded-xl border border-border bg-surface p-6 sm:p-8 shadow-xs">
+          <h2 className="text-lg font-bold text-text mb-4">Business &amp; Tax Registration</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <div>
+              <p className="text-xs uppercase tracking-wider text-text-tertiary font-semibold">Trade Name</p>
+              <p className="font-medium text-text mt-0.5">{BUSINESS_LEGAL_INFO.tradeName}</p>
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wider text-text-tertiary font-semibold">GSTIN</p>
+              <p className="font-mono font-semibold text-text mt-0.5">{BUSINESS_LEGAL_INFO.gstin}</p>
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wider text-text-tertiary font-semibold">Principal Place of Business</p>
+              <p className="text-text-secondary mt-0.5">
+                {BUSINESS_LEGAL_INFO.addressLine1}, {BUSINESS_LEGAL_INFO.addressLine2}
+              </p>
+            </div>
+            <div>
+              <p className="text-xs uppercase tracking-wider text-text-tertiary font-semibold">Authorised Signatory</p>
+              <p className="text-text-secondary mt-0.5">{BUSINESS_LEGAL_INFO.authorisedSignatory}</p>
+            </div>
+          </div>
         </div>
       </div>
     </div>
