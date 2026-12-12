@@ -9,6 +9,9 @@ export const CURRENCY = 'INR';
 export const CURRENCY_SYMBOL = '₹';
 /** All monetary values are stored and calculated in paise (1/100 of a rupee). */
 export const CURRENCY_SUBUNIT = 100;
+export const FREE_SHIPPING_THRESHOLD_PAISE = 99900;
+export const STANDARD_SHIPPING_FEE_PAISE = 4900;
+export const COD_FEE_PAISE = 4900;
 
 // ─── Pagination ──────────────────────────────────────────────────
 export const DEFAULT_PAGE_SIZE = 20;

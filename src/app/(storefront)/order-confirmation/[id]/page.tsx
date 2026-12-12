@@ -59,7 +59,11 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
           <div>
             <div className="text-xs text-text-tertiary uppercase tracking-wider">Payment</div>
             <span className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-green-100 text-green-800 capitalize">
-              {order.paymentStatus}
+              {order.paymentMethod === 'cod'
+                ? order.paymentStatus === 'paid'
+                  ? 'COD (Paid)'
+                  : 'Cash on Delivery'
+                : order.paymentStatus}
             </span>
           </div>
         </div>
@@ -127,8 +131,14 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
                 <span>Shipping</span>
                 <span>{order.pricing?.shippingFee === 0 ? 'Free' : formatPrice(order.pricing?.shippingFee ?? 0)}</span>
               </div>
+              {(order.pricing?.codFee ?? 0) > 0 && (
+                <div className="flex justify-between text-text-secondary">
+                  <span>COD Handling Fee</span>
+                  <span>{formatPrice(order.pricing.codFee)}</span>
+                </div>
+              )}
               <div className="flex justify-between text-base font-bold text-text pt-2 border-t border-border">
-                <span>Total Paid</span>
+                <span>{order.paymentMethod === 'cod' && order.paymentStatus !== 'paid' ? 'Payable on Delivery' : 'Total Paid'}</span>
                 <span>{formatPrice(order.pricing?.total ?? 0)}</span>
               </div>
             </div>

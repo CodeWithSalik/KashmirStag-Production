@@ -1,23 +1,37 @@
 import { z } from 'zod';
 
 export const signupSchema = z.object({
-  name: z.string().trim().min(2).max(100),
-  email: z.string().email().toLowerCase(),
-  password: z.string().min(8).max(128).regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).*$/, 'Password must contain uppercase, lowercase, and digit'),
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Full name must be at least 2 characters')
+    .max(100, 'Full name must be under 100 characters'),
+  email: z.string().trim().email('Please enter a valid email address').toLowerCase(),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .max(128, 'Password cannot exceed 128 characters')
+    .regex(
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).*$/,
+      'Password must include uppercase, lowercase, and a number'
+    ),
 });
 
 export const loginSchema = z.object({
-  email: z.string().email().toLowerCase(),
-  password: z.string().min(1),
+  email: z.string().trim().email('Please enter a valid email address').toLowerCase(),
+  password: z.string().min(1, 'Password is required'),
 });
 
 export const forgotPasswordSchema = z.object({
-  email: z.string().email().toLowerCase(),
+  email: z.string().trim().email('Please enter a valid email address').toLowerCase(),
 });
 
 export const resetPasswordSchema = z.object({
-  token: z.string(),
-  password: z.string().min(8).max(128),
+  token: z.string().min(1, 'Reset token is required'),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .max(128, 'Password cannot exceed 128 characters'),
 });
 
 export const updateProfileSchema = z.object({

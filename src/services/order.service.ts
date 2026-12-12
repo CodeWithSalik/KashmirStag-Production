@@ -81,7 +81,7 @@ export async function getAllOrders(params: {
  * Atomically marks an event as notified on the Order and dispatches the email.
  * Prevents race conditions and duplicate emails between webhooks and client redirects.
  */
-async function recordAndSendOrderNotification(order: any, eventType: string, sendFn: () => Promise<any>) {
+export async function recordAndSendOrderNotification(order: any, eventType: string, sendFn: () => Promise<any>) {
   try {
     const updated = await Order.findOneAndUpdate(
       { orderId: order.orderId, notificationsSent: { $ne: eventType } },
@@ -175,16 +175,22 @@ export async function updateOrderStatus(
   }
 
   const oldStatus = order.status;
+  const shouldCollectCodOnDelivery =
+    newStatus === 'delivered' && order.paymentMethod === 'cod' && order.paymentStatus === 'unpaid';
+
   const updatePayload: any = {
     $set: {
       status: newStatus,
       ...(newStatus === 'refunded' ? { paymentStatus: 'refunded' } : {}),
+      ...(shouldCollectCodOnDelivery ? { paymentStatus: 'paid' } : {}),
       ...(newStatus === 'delivered' ? { 'fulfillment.deliveredAt': new Date() } : {}),
     },
     $push: {
       timeline: {
         status: newStatus,
-        comment,
+        comment:
+          comment ||
+          (shouldCollectCodOnDelivery ? 'Delivered & Cash on Delivery payment collected' : undefined),
         actorId: toObjectId(actorId),
         createdAt: new Date(),
       },
@@ -231,6 +237,18 @@ export async function updateOrderStatus(
       })
     );
   } else if (newStatus === 'delivered') {
+    if (shouldCollectCodOnDelivery) {
+      await Payment.findOneAndUpdate(
+        { orderId: updatedOrder._id, gateway: 'cod', status: { $ne: 'captured' } },
+        { $set: { status: 'captured', paidAt: new Date() } }
+      ).catch(() => {});
+      try {
+        const { issueInvoiceForOrder } = await import('./invoice.service');
+        await issueInvoiceForOrder(updatedOrder, { issuedAt: new Date() });
+      } catch (invErr: any) {
+        console.warn(`[Order:Invoice] COD delivery invoice failed for ${updatedOrder.orderId}:`, invErr?.message || invErr);
+      }
+    }
     await recordAndSendOrderNotification(updatedOrder, 'delivered', () =>
       sendDeliveryNotification(updatedOrder.email, updatedOrder)
     );
@@ -598,4 +616,67 @@ export async function cleanupExpiredReservations(expiryMinutes = 30) {
     }
   }
   return cancelled;
+}
+
+/**
+ * Records COD cash/UPI remittance collection from courier/customer and issues Tax Invoice.
+ */
+export async function markCodOrderPaid(orderId: string, actorId?: string) {
+  const isObjectId = mongoose.Types.ObjectId.isValid(orderId) && /^[0-9a-fA-F]{24}$/.test(orderId);
+  const order = await Order.findOne({
+    $or: [{ orderId }, ...(isObjectId ? [{ _id: orderId }] : [])],
+  });
+  if (!order) throw new NotFoundError('Order');
+
+  if (order.paymentMethod !== 'cod') {
+    throw new AppError('Only Cash on Delivery (COD) orders can be manually marked paid here.', 400);
+  }
+  if (order.paymentStatus === 'paid') {
+    return order;
+  }
+  if (order.status === 'cancelled') {
+    throw new AppError('Cannot mark a cancelled order as paid.', 400);
+  }
+
+  const paidAt = new Date();
+  const updatedOrder = await Order.findOneAndUpdate(
+    { _id: order._id, paymentStatus: { $ne: 'paid' } },
+    {
+      $set: { paymentStatus: 'paid' },
+      $push: {
+        timeline: {
+          status: order.status,
+          comment: 'Cash on Delivery (COD) payment collected and verified',
+          actorId: toObjectId(actorId),
+          createdAt: paidAt,
+        },
+      },
+    },
+    { new: true }
+  );
+
+  await Payment.findOneAndUpdate(
+    { orderId: order._id, gateway: 'cod', status: { $ne: 'captured' } },
+    { $set: { status: 'captured', paidAt } }
+  ).catch(() => {});
+
+  const targetOrder = updatedOrder || (await Order.findById(order._id));
+  if (targetOrder) {
+    try {
+      const { issueInvoiceForOrder } = await import('./invoice.service');
+      await issueInvoiceForOrder(targetOrder, { issuedAt: paidAt });
+    } catch (invErr: any) {
+      console.warn(`[Order:COD] Invoice generation warning for ${targetOrder.orderId}:`, invErr?.message || invErr);
+    }
+  }
+
+  if (actorId && targetOrder) {
+    const { auditService } = await import('./audit.service');
+    await auditService.log(actorId, 'COLLECT_COD_PAYMENT', 'Order', targetOrder._id?.toString(), {
+      orderId: targetOrder.orderId,
+      amount: targetOrder.pricing?.total,
+    });
+  }
+
+  return Order.findById(order._id);
 }

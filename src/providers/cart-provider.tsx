@@ -23,6 +23,7 @@ interface CartContextType {
   updateQuantity: (variantId: string, quantity: number) => Promise<void>;
   removeItem: (variantId: string) => Promise<void>;
   clearCart: () => Promise<void>;
+  refreshCart: () => Promise<void>;
   applyCoupon: (code: string) => Promise<void>;
   removeCoupon: () => void;
   couponCode: string | null;
@@ -157,6 +158,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         updateQuantity,
         removeItem,
         clearCart,
+        refreshCart: fetchCart,
         applyCoupon,
         removeCoupon,
         couponCode,

@@ -304,6 +304,7 @@ export interface OrderInputForTax {
   pricing: {
     subtotal: number;
     shippingFee: number;
+    codFee?: number;
     taxAmount?: number;
     discountAmount: number;
     total: number;
@@ -447,9 +448,10 @@ export function calculateOrderInvoice(
   const computedSubtotal = lineGrosses.reduce((a, b) => a + b, 0);
   const pricingSubtotal = order.pricing?.subtotal ?? computedSubtotal;
   const shippingFee = Math.max(0, order.pricing?.shippingFee || 0);
+  const codFee = Math.max(0, order.pricing?.codFee || 0);
   const rawDiscount = Math.max(0, order.pricing?.discountAmount || 0);
-  const effectiveTargetItemsNet = Math.max(0, (order.pricing?.total ?? 0) - shippingFee);
-  // Clamp discount so items net + shippingFee strictly reconciles with order.pricing.total
+  const effectiveTargetItemsNet = Math.max(0, (order.pricing?.total ?? 0) - shippingFee - codFee);
+  // Clamp discount so items net + shippingFee + codFee strictly reconciles with order.pricing.total
   const effectiveDiscount = Math.max(0, computedSubtotal - effectiveTargetItemsNet);
   const discountToAllocate =
     computedSubtotal > 0
@@ -507,18 +509,19 @@ export function calculateOrderInvoice(
     });
   });
 
-  // Composite supply shipping charge: carries dominant item GST rate (or 5% if cart has no items)
-  if (shippingFee > 0) {
-    let dominantRate = config.lowerApparelGstRate;
-    let maxWeight = -1;
-    for (const [rate, weight] of taxableWeightsByRate.entries()) {
-      if (weight > maxWeight) {
-        maxWeight = weight;
-        dominantRate = rate;
-      }
+  // Composite supply shipping & COD handling charges: carry dominant item GST rate
+  let dominantRate = config.lowerApparelGstRate;
+  let maxWeight = -1;
+  for (const [rate, weight] of taxableWeightsByRate.entries()) {
+    if (weight > maxWeight) {
+      maxWeight = weight;
+      dominantRate = rate;
     }
+  }
 
+  if (shippingFee > 0) {
     const shipSplit = splitInclusiveTax(shippingFee, dominantRate, supplyType, runningIntraCgstMinusSgst <= 0);
+    runningIntraCgstMinusSgst += shipSplit.cgstAmount - shipSplit.sgstAmount;
     lines.push({
       title: 'Express Shipping & Handling Charges',
       variant: 'Delivery Service',
@@ -536,6 +539,31 @@ export function calculateOrderInvoice(
       sgstAmount: shipSplit.sgstAmount,
       igstAmount: shipSplit.igstAmount,
       totalTaxAmount: shipSplit.totalTaxAmount,
+      unitCostPrice: 0,
+      lineCogs: 0,
+      isShipping: true,
+    });
+  }
+
+  if (codFee > 0) {
+    const codSplit = splitInclusiveTax(codFee, dominantRate, supplyType, runningIntraCgstMinusSgst <= 0);
+    lines.push({
+      title: 'Cash on Delivery (COD) Handling Fee',
+      variant: 'COD Service',
+      sku: 'SAC-9965-COD',
+      hsn: '9965',
+      hsnDescription: 'Courier & Goods Transport Services (Composite Supply)',
+      quantity: 1,
+      unitPriceInclusive: codFee,
+      grossInclusive: codFee,
+      discountAllocated: 0,
+      netInclusive: codFee,
+      gstRate: dominantRate,
+      taxableValue: codSplit.taxableValue,
+      cgstAmount: codSplit.cgstAmount,
+      sgstAmount: codSplit.sgstAmount,
+      igstAmount: codSplit.igstAmount,
+      totalTaxAmount: codSplit.totalTaxAmount,
       unitCostPrice: 0,
       lineCogs: 0,
       isShipping: true,

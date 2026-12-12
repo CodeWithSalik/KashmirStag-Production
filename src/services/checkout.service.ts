@@ -1,4 +1,4 @@
-import { getCart, clearCart } from './cart.service';
+import { getCart } from './cart.service';
 import { validateCoupon, recordUsage } from './coupon.service';
 import { getPaymentProvider } from './payment.service';
 import { startSession } from '@/lib/db';
@@ -7,15 +7,32 @@ import Payment from '@/models/Payment';
 import { inventoryService } from './inventory.service';
 import { AppError } from '@/lib/errors';
 import { generateOrderId } from '@/lib/nanoid';
-import { getAuthUser } from '@/lib/auth';
+import {
+  COD_FEE_PAISE,
+  FREE_SHIPPING_THRESHOLD_PAISE,
+  STANDARD_SHIPPING_FEE_PAISE,
+  PaymentGateway,
+} from '@/config/constants';
+import { recordAndSendOrderNotification } from './order.service';
+import { sendOrderConfirmation } from '@/lib/email';
+import { getPaymentMethodSettings } from './settings.service';
 
 export async function processCheckout(userId: string | undefined, sessionId: string | undefined, data: any, email: string) {
+  const paymentMethod: PaymentGateway = data.paymentMethod === 'cod' ? 'cod' : 'razorpay';
+  const { enableRazorpay, enableCod } = await getPaymentMethodSettings();
+
+  if (paymentMethod === 'cod' && !enableCod) {
+    throw new AppError('Cash on Delivery is currently disabled. Please select Online Payment.', 400);
+  }
+  if (paymentMethod === 'razorpay' && !enableRazorpay) {
+    throw new AppError('Online payment (Razorpay) is currently unavailable. Please select Cash on Delivery.', 400);
+  }
+
   const { cart, items, subtotal } = await getCart(userId, sessionId);
   if (!items.length) {
     throw new AppError('Cart is empty', 400);
   }
 
-  // Calculate pricing
   let discountAmount = 0;
   if (data.couponCode) {
     const { valid, discount, error } = await validateCoupon(data.couponCode, userId, subtotal, items);
@@ -25,23 +42,38 @@ export async function processCheckout(userId: string | undefined, sessionId: str
     discountAmount = Math.min(discount || 0, subtotal);
   }
 
-  const shippingFee = subtotal >= 99900 ? 0 : 4900;
-  const total = Math.max(0, subtotal - discountAmount + shippingFee);
+  const shippingFee = subtotal >= FREE_SHIPPING_THRESHOLD_PAISE ? 0 : STANDARD_SHIPPING_FEE_PAISE;
+  const codFee = paymentMethod === 'cod' ? COD_FEE_PAISE : 0;
+  const total = Math.max(0, subtotal - discountAmount + shippingFee + codFee);
 
   const session = await startSession();
   try {
     let orderIdVal = '';
     let razorpayOrderIdVal = '';
-    let amountVal = total;
-    let currencyVal = 'INR';
+    let createdCodOrder: any = null;
+    const amountVal = total;
+    const currencyVal = 'INR';
 
-    await session.withTransaction(async () => {
+    const executeCheckout = async (activeSession?: any) => {
       const newOrderId = generateOrderId();
       orderIdVal = newOrderId;
 
-      // Inventory reservation with real order ID
-      const reserveItems = items.map(item => ({ variantId: item.variantId.toString(), quantity: item.quantity }));
-      await inventoryService.reserveStock(reserveItems, newOrderId, session);
+      const reserveItems = items.map((item) => ({
+        variantId: item.variantId.toString(),
+        quantity: item.quantity,
+      }));
+      await inventoryService.reserveStock(reserveItems, newOrderId, activeSession);
+
+      if (paymentMethod === 'cod') {
+        // COD orders are confirmed immediately and committed as SALE (exempt from unpaid 30m timeout cleanup)
+        await inventoryService.commitReservation(reserveItems, newOrderId, activeSession);
+      }
+
+      const initialStatus = paymentMethod === 'cod' ? 'confirmed' : 'pending';
+      const initialComment =
+        paymentMethod === 'cod'
+          ? 'Cash on Delivery (COD) order confirmed (+Rs. 49 COD handling fee)'
+          : 'Order placed';
 
       const orderData: any = {
         orderId: newOrderId,
@@ -56,56 +88,125 @@ export async function processCheckout(userId: string | undefined, sessionId: str
           image: item.image,
           unitPrice: item.price,
           quantity: item.quantity,
-          lineTotal: item.price * item.quantity
+          lineTotal: item.price * item.quantity,
         })),
         shippingAddress: data.shippingAddress,
         billingAddress: data.billingAddress || data.shippingAddress,
         pricing: {
           subtotal,
           shippingFee,
+          codFee,
           taxAmount: 0,
           discountAmount,
-          total
+          total,
         },
-        status: 'pending',
+        status: initialStatus,
         paymentStatus: 'unpaid',
-        timeline: [{ status: 'pending', comment: 'Order placed', createdAt: new Date() }]
+        paymentMethod,
+        timeline: [{ status: initialStatus, comment: initialComment, createdAt: new Date() }],
       };
 
       if (data.couponCode) {
         orderData.discount = { couponCode: data.couponCode, amount: discountAmount, discountType: 'coupon' };
       }
 
-      const order = await Order.create([orderData], { session });
+      const [order] = await Order.create([orderData], activeSession ? { session: activeSession } : undefined);
 
-      // Create Payment
-      const paymentProvider = getPaymentProvider();
-      const gatewayOrder = await paymentProvider.createOrder(total, 'INR', newOrderId);
-      razorpayOrderIdVal = gatewayOrder.id;
+      if (paymentMethod === 'cod') {
+        createdCodOrder = order;
+        await Payment.create(
+          [
+            {
+              orderId: order._id,
+              gateway: 'cod',
+              gatewayOrderId: `COD-${newOrderId}`,
+              amount: total,
+              currency: 'INR',
+              status: 'created',
+            },
+          ],
+          activeSession ? { session: activeSession } : undefined
+        );
+      } else {
+        const paymentProvider = getPaymentProvider();
+        const gatewayOrder = await paymentProvider.createOrder(total, 'INR', newOrderId);
+        razorpayOrderIdVal = gatewayOrder.id;
 
-      await Payment.create([{
-        orderId: order[0]._id,
-        gateway: 'razorpay',
-        gatewayOrderId: gatewayOrder.id,
-        amount: total,
-        currency: 'INR',
-        status: 'created'
-      }], { session });
-
-      if (data.couponCode && userId) {
-        // Record usage (ignoring transaction for now or assume it's part of it if supported)
-        await recordUsage(orderData.discount.couponCode, userId, order[0]._id.toString());
+        await Payment.create(
+          [
+            {
+              orderId: order._id,
+              gateway: 'razorpay',
+              gatewayOrderId: gatewayOrder.id,
+              amount: total,
+              currency: 'INR',
+              status: 'created',
+            },
+          ],
+          activeSession ? { session: activeSession } : undefined
+        );
       }
 
-      // Clear cart
+      if (data.couponCode && userId) {
+        await recordUsage(orderData.discount.couponCode, userId, order._id.toString());
+      }
+
       cart.items = [];
       cart.couponCode = undefined;
-      await cart.save({ session });
-    });
+      await cart.save(activeSession ? { session: activeSession } : undefined);
+    };
 
-    const keyId = (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID || '').replace(/['"]/g, '').trim();
-    return { orderId: orderIdVal, razorpayOrderId: razorpayOrderIdVal, amount: amountVal, currency: currencyVal, keyId };
+    let usedSession = false;
+    try {
+      await session.withTransaction(async () => {
+        usedSession = true;
+        await executeCheckout(session);
+      });
+    } catch (err: any) {
+      if (
+        !usedSession &&
+        (err?.message?.includes('Transaction numbers are only allowed') ||
+          err?.message?.includes('replica set'))
+      ) {
+        await executeCheckout(undefined);
+      } else {
+        throw err;
+      }
+    }
+
+    if (paymentMethod === 'cod' && createdCodOrder) {
+      await recordAndSendOrderNotification(createdCodOrder, 'confirmed', () =>
+        sendOrderConfirmation(createdCodOrder.email, {
+          orderId: createdCodOrder.orderId,
+          items: createdCodOrder.items,
+          pricing: createdCodOrder.pricing,
+          total: createdCodOrder.pricing?.total,
+          paymentMethod: 'cod',
+          shippingAddress: createdCodOrder.shippingAddress,
+          createdAt: createdCodOrder.createdAt,
+        })
+      );
+
+      return {
+        orderId: orderIdVal,
+        paymentMethod: 'cod' as const,
+        amount: amountVal,
+        currency: currencyVal,
+      };
+    }
+
+    const keyId = (process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID || process.env.RAZORPAY_KEY_ID || '')
+      .replace(/['"]/g, '')
+      .trim();
+    return {
+      orderId: orderIdVal,
+      paymentMethod: 'razorpay' as const,
+      razorpayOrderId: razorpayOrderIdVal,
+      amount: amountVal,
+      currency: currencyVal,
+      keyId,
+    };
   } finally {
-    session.endSession();
+    await session.endSession();
   }
 }

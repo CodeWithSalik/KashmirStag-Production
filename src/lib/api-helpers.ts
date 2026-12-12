@@ -1,7 +1,24 @@
 import { NextResponse } from 'next/server';
-import { ZodSchema } from 'zod';
+import { ZodIssue, ZodSchema } from 'zod';
 import { ValidationError, handleApiError } from './errors';
 export { handleApiError };
+
+function formatZodIssues(issues: ZodIssue[], fallback: string): string {
+  if (!issues.length) return fallback;
+  return issues
+    .slice(0, 2)
+    .map((issue) => {
+      const rawField = issue.path.length > 0 ? String(issue.path[issue.path.length - 1]) : '';
+      const label = rawField
+        ? rawField.charAt(0).toUpperCase() + rawField.slice(1).replace(/([A-Z])/g, ' $1')
+        : '';
+      if (!label || issue.message.toLowerCase().includes(rawField.toLowerCase())) {
+        return issue.message;
+      }
+      return `${label}: ${issue.message}`;
+    })
+    .join('. ');
+}
 
 export function successResponse<T>(data: T, statusOrMessage: number | string = 200, maybeStatus = 200) {
   let status = 200;
@@ -38,7 +55,10 @@ export function parseSearchParams(searchParams: URLSearchParams, schema: ZodSche
   const params = Object.fromEntries(searchParams.entries());
   const result = schema.safeParse(params);
   if (!result.success) {
-    throw new ValidationError('Invalid query parameters', result.error.errors);
+    throw new ValidationError(
+      formatZodIssues(result.error.errors, 'Invalid query parameters'),
+      result.error.errors
+    );
   }
   return result.data;
 }
@@ -48,7 +68,10 @@ export async function parseBody<T>(request: Request, schema: ZodSchema<T>): Prom
     const body = await request.json();
     const result = schema.safeParse(body);
     if (!result.success) {
-      throw new ValidationError('Invalid request body', result.error.errors);
+      throw new ValidationError(
+        formatZodIssues(result.error.errors, 'Invalid request body'),
+        result.error.errors
+      );
     }
     return result.data;
   } catch (err: any) {

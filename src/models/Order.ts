@@ -1,5 +1,5 @@
 import mongoose, { Document, Schema } from 'mongoose';
-import { ORDER_STATUSES, PAYMENT_STATUSES, OrderStatus, PaymentStatus } from '@/config/constants';
+import { ORDER_STATUSES, PAYMENT_STATUSES, PAYMENT_GATEWAYS, OrderStatus, PaymentStatus, PaymentGateway } from '@/config/constants';
 
 export interface IOrder extends Document {
   orderId: string;
@@ -39,6 +39,7 @@ export interface IOrder extends Document {
   pricing: {
     subtotal: number;
     shippingFee: number;
+    codFee?: number;
     taxAmount: number;
     discountAmount: number;
     total: number;
@@ -50,6 +51,7 @@ export interface IOrder extends Document {
   };
   status: OrderStatus;
   paymentStatus: PaymentStatus;
+  paymentMethod?: PaymentGateway;
   fulfillment?: {
     carrier?: string;
     trackingNumber?: string;
@@ -131,6 +133,7 @@ const orderSchema = new Schema<IOrder>(
     pricing: {
       subtotal: { type: Number, required: true },
       shippingFee: { type: Number, required: true },
+      codFee: { type: Number, default: 0 },
       taxAmount: { type: Number, required: true },
       discountAmount: { type: Number, required: true },
       total: { type: Number, required: true },
@@ -142,6 +145,7 @@ const orderSchema = new Schema<IOrder>(
     },
     status: { type: String, enum: ORDER_STATUSES, default: 'pending' },
     paymentStatus: { type: String, enum: PAYMENT_STATUSES, default: 'unpaid' },
+    paymentMethod: { type: String, enum: PAYMENT_GATEWAYS, default: 'razorpay' },
     fulfillment: {
       carrier: { type: String },
       trackingNumber: { type: String },

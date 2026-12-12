@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { RefreshCw, Save, AlertTriangle, ShieldCheck, Truck, Bell, Store } from 'lucide-react';
+import { RefreshCw, Save, AlertTriangle, ShieldCheck, Truck, Bell, Store, CreditCard, Banknote } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function AdminSettingsPage() {
@@ -13,13 +13,15 @@ export default function AdminSettingsPage() {
   const [saving, setSaving] = useState(false);
 
   const [form, setForm] = useState({
-    storeName: 'KashmirStag',
+    storeName: 'Kashmir Stag',
     supportEmail: 'support@kashmirstag.com',
     supportPhone: '+91 9906000000',
-    freeShippingThreshold: 1999,
-    standardShippingRate: 99,
+    freeShippingThreshold: 999,
+    standardShippingRate: 49,
+    enableRazorpay: true,
+    enableCod: true,
     orderPrefix: 'KS',
-    announcementBarText: 'Crafted in Kashmir • Free shipping on orders over ₹1,999',
+    announcementBarText: 'Season’s Finest Drop is Live — Enjoy 30% Off (Code: KASHMIR30)',
     announcementBarActive: true,
     maintenanceMode: false,
   });
@@ -48,7 +50,25 @@ export default function AdminSettingsPage() {
   }, [fetchSettings]);
 
   const handleChange = (field: string, value: any) => {
-    setForm((prev) => ({ ...prev, [field]: value }));
+    setForm((prev) => {
+      if (field === 'enableRazorpay' && value === false && !prev.enableCod) {
+        toast({
+          title: 'Cannot Disable Both Methods',
+          description: 'At least one payment method (Razorpay or Cash on Delivery) must stay enabled.',
+          variant: 'destructive',
+        });
+        return prev;
+      }
+      if (field === 'enableCod' && value === false && !prev.enableRazorpay) {
+        toast({
+          title: 'Cannot Disable Both Methods',
+          description: 'At least one payment method (Razorpay or Cash on Delivery) must stay enabled.',
+          variant: 'destructive',
+        });
+        return prev;
+      }
+      return { ...prev, [field]: value };
+    });
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -138,6 +158,90 @@ export default function AdminSettingsPage() {
               />
             </div>
           </div>
+        </Card>
+
+        {/* Payment Gateways & Checkout Methods */}
+        <Card className="p-6 space-y-4">
+          <div className="flex items-center gap-2 border-b border-border pb-3">
+            <ShieldCheck className="w-5 h-5 text-brand-700" />
+            <h2 className="text-lg font-semibold text-text">Payment Methods &amp; Gateways</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <label
+              className={`flex items-start justify-between gap-4 p-4 rounded-xl border cursor-pointer transition-colors ${
+                form.enableRazorpay
+                  ? 'border-brand-700/50 bg-brand-50/40'
+                  : 'border-border bg-surface-secondary/60'
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <CreditCard className="w-5 h-5 text-brand-700 mt-0.5 shrink-0" />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-sm text-text">Razorpay Online Payments</span>
+                    <span
+                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                        form.enableRazorpay
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-surface-tertiary text-text-tertiary'
+                      }`}
+                    >
+                      {form.enableRazorpay ? 'Active' : 'Disabled'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-text-secondary mt-1 leading-relaxed">
+                    Accept UPI, Cards, NetBanking &amp; Wallets at checkout (0 extra fee).
+                  </p>
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={form.enableRazorpay}
+                onChange={(e) => handleChange('enableRazorpay', e.target.checked)}
+                className="rounded border-border text-brand-700 focus:ring-brand-700 w-5 h-5 mt-0.5 shrink-0 cursor-pointer"
+                aria-label="Enable Razorpay Online Payments"
+              />
+            </label>
+
+            <label
+              className={`flex items-start justify-between gap-4 p-4 rounded-xl border cursor-pointer transition-colors ${
+                form.enableCod
+                  ? 'border-brand-700/50 bg-brand-50/40'
+                  : 'border-border bg-surface-secondary/60'
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <Banknote className="w-5 h-5 text-brand-700 mt-0.5 shrink-0" />
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-sm text-text">Cash on Delivery (COD)</span>
+                    <span
+                      className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                        form.enableCod
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-surface-tertiary text-text-tertiary'
+                      }`}
+                    >
+                      {form.enableCod ? 'Active' : 'Disabled'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-text-secondary mt-1 leading-relaxed">
+                    Allow shoppers to pay cash/UPI at delivery (+₹49 COD handling fee added automatically).
+                  </p>
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={form.enableCod}
+                onChange={(e) => handleChange('enableCod', e.target.checked)}
+                className="rounded border-border text-brand-700 focus:ring-brand-700 w-5 h-5 mt-0.5 shrink-0 cursor-pointer"
+                aria-label="Enable Cash on Delivery"
+              />
+            </label>
+          </div>
+          <p className="text-[11px] text-text-tertiary">
+            Toggle either gateway live immediately—changes take effect on checkout as soon as you click <strong>Save Changes</strong>.
+          </p>
         </Card>
 
         {/* Shipping & Delivery */}

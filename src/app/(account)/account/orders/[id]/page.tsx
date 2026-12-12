@@ -214,8 +214,14 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                 {order.pricing?.shippingFee === 0 ? 'Free Express' : formatPrice(order.pricing?.shippingFee ?? 0)}
               </span>
             </div>
+            {(order.pricing?.codFee ?? 0) > 0 && (
+              <div className="flex justify-between text-text-secondary">
+                <span>COD Handling Fee</span>
+                <span className="font-medium text-text">{formatPrice(order.pricing.codFee)}</span>
+              </div>
+            )}
             <div className="flex justify-between font-bold text-base pt-3 border-t border-border mt-3 text-text">
-              <span>Total Paid</span>
+              <span>{order.paymentMethod === 'cod' && order.paymentStatus !== 'paid' ? 'Payable on Delivery' : 'Total Paid'}</span>
               <span className="text-lg text-brand-900">{formatPrice(order.pricing?.total ?? 0)}</span>
             </div>
             <div className="pt-2 text-[11px] text-text-muted flex justify-between">

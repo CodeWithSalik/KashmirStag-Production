@@ -2,21 +2,11 @@ import { NextRequest } from 'next/server';
 import { connectDB } from '@/lib/db';
 import { handleApiError, successResponse } from '@/lib/api-helpers';
 import { requireAdmin } from '@/lib/auth';
+import { BadRequestError } from '@/lib/errors';
 import Setting from '@/models/Setting';
 import AuditLog from '@/models/AuditLog';
+import { DEFAULT_STORE_SETTINGS, getPaymentMethodSettings } from '@/services/settings.service';
 import mongoose from 'mongoose';
-
-const DEFAULT_SETTINGS: Record<string, any> = {
-  storeName: 'KashmirStag',
-  supportEmail: 'support@kashmirstag.com',
-  supportPhone: '+91 9906000000',
-  freeShippingThreshold: 1999,
-  standardShippingRate: 99,
-  maintenanceMode: false,
-  orderPrefix: 'KS',
-  announcementBarText: 'Crafted in Kashmir • Free shipping on orders over ₹1,999',
-  announcementBarActive: true,
-};
 
 export async function GET(request: NextRequest) {
   try {
@@ -24,7 +14,7 @@ export async function GET(request: NextRequest) {
     requireAdmin(request);
 
     const settingsDocs = await Setting.find({}).lean();
-    const settingsMap: Record<string, any> = { ...DEFAULT_SETTINGS };
+    const settingsMap: Record<string, any> = { ...DEFAULT_STORE_SETTINGS };
 
     for (const doc of settingsDocs) {
       settingsMap[doc.key] = doc.value;
@@ -44,14 +34,29 @@ export async function PUT(request: NextRequest) {
 
     const updates = body.settings || body;
     if (!updates || typeof updates !== 'object') {
-      return handleApiError(new Error('Invalid settings payload'));
+      throw new BadRequestError('Invalid settings payload');
     }
 
-    const adminId = admin.sub && mongoose.Types.ObjectId.isValid(admin.sub) 
-      ? new mongoose.Types.ObjectId(admin.sub) 
-      : undefined;
+    // Validate that at least one checkout payment method remains enabled
+    const currentMethods = await getPaymentMethodSettings();
+    const nextRazorpay =
+      'enableRazorpay' in updates ? Boolean(updates.enableRazorpay) : currentMethods.enableRazorpay;
+    const nextCod = 'enableCod' in updates ? Boolean(updates.enableCod) : currentMethods.enableCod;
 
-    const ops = Object.entries(updates).map(([key, value]) => ({
+    if (!nextRazorpay && !nextCod) {
+      throw new BadRequestError('At least one payment method (Razorpay or Cash on Delivery) must remain enabled.');
+    }
+
+    const sanitizedUpdates: Record<string, any> = { ...updates };
+    if ('enableRazorpay' in sanitizedUpdates) sanitizedUpdates.enableRazorpay = nextRazorpay;
+    if ('enableCod' in sanitizedUpdates) sanitizedUpdates.enableCod = nextCod;
+
+    const adminId =
+      admin.sub && mongoose.Types.ObjectId.isValid(admin.sub)
+        ? new mongoose.Types.ObjectId(admin.sub)
+        : undefined;
+
+    const ops = Object.entries(sanitizedUpdates).map(([key, value]) => ({
       updateOne: {
         filter: { key },
         update: {
@@ -72,11 +77,11 @@ export async function PUT(request: NextRequest) {
       actorId: admin.sub,
       action: 'UPDATE_SETTINGS',
       entity: 'setting',
-      changes: updates,
+      changes: sanitizedUpdates,
     }).catch(() => {});
 
     const settingsDocs = await Setting.find({}).lean();
-    const settingsMap: Record<string, any> = { ...DEFAULT_SETTINGS };
+    const settingsMap: Record<string, any> = { ...DEFAULT_STORE_SETTINGS };
     for (const doc of settingsDocs) {
       settingsMap[doc.key] = doc.value;
     }

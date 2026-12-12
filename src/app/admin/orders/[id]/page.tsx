@@ -162,6 +162,22 @@ export default function OrderDetailPage() {
     }
   };
 
+  const handleMarkCodPaid = async () => {
+    if (!confirm('Confirm that Cash on Delivery remittance has been collected? This will issue a GST Tax Invoice.')) return;
+    setUpdating(true);
+    try {
+      const res = await fetch(`/api/admin/orders/${id}/collect-cod`, { method: 'POST' });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Failed to mark COD paid');
+      toast({ title: 'COD Collected', description: 'Payment marked paid & GST Tax Invoice issued.' });
+      fetchOrder();
+    } catch (err: any) {
+      toast({ title: 'Error', description: err.message, variant: 'destructive' });
+    } finally {
+      setUpdating(false);
+    }
+  };
+
   if (loading) return <div className="p-8 text-center text-text-secondary">Loading order details...</div>;
   if (!order) return <div className="p-8 text-center text-red-500">Order not found</div>;
 
@@ -230,8 +246,14 @@ export default function OrderDetailPage() {
                   </div>
                 </div>
               ))}
+              {(order.pricing?.codFee ?? 0) > 0 && (
+                <div className="pt-2 flex justify-between text-xs text-text-secondary">
+                  <span>COD Handling Fee</span>
+                  <span>{CURRENCY_SYMBOL}{(order.pricing.codFee / CURRENCY_SUBUNIT).toLocaleString('en-IN')}</span>
+                </div>
+              )}
               <div className="pt-3 flex justify-between font-bold text-base">
-                <span>Total Amount</span>
+                <span>Total Amount ({order.paymentMethod === 'cod' ? 'COD' : 'Prepaid'})</span>
                 <span>{CURRENCY_SYMBOL}{((order.pricing?.total || 0) / CURRENCY_SUBUNIT).toLocaleString('en-IN')}</span>
               </div>
             </div>
@@ -293,9 +315,16 @@ export default function OrderDetailPage() {
                 </div>
               </div>
             ) : (
-              <p className="text-xs text-text-secondary bg-surface-secondary p-3 rounded-md border border-border">
-                Tax Invoice is generated automatically once payment is confirmed (current payment status: <strong className="capitalize">{order.paymentStatus}</strong>).
-              </p>
+              <div className="space-y-2">
+                <p className="text-xs text-text-secondary bg-surface-secondary p-3 rounded-md border border-border">
+                  Tax Invoice is generated automatically once payment is confirmed (current payment status: <strong className="capitalize">{order.paymentStatus}</strong>).
+                </p>
+                {order.paymentMethod === 'cod' && order.status !== 'cancelled' && (
+                  <Button size="sm" onClick={handleMarkCodPaid} disabled={updating} className="w-full">
+                    {updating ? 'Updating...' : 'Mark COD Payment Collected & Issue Invoice'}
+                  </Button>
+                )}
+              </div>
             )}
           </Card>
 

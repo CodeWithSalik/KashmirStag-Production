@@ -225,8 +225,9 @@ export async function sendOrderConfirmation(
   order: {
     orderId: string;
     items: Array<{ title: string; variant?: string; quantity: number; unitPrice?: number; lineTotal?: number }>;
-    pricing?: { subtotal: number; discountAmount: number; shippingFee: number; total: number };
+    pricing?: { subtotal: number; discountAmount: number; shippingFee: number; codFee?: number; total: number };
     total?: number;
+    paymentMethod?: string;
     shippingAddress?: { name?: string; line1?: string; city?: string; state?: string; pincode?: string; phone?: string };
     createdAt?: Date;
   }
@@ -238,6 +239,8 @@ export async function sendOrderConfirmation(
   const subtotalAmount = order.pricing?.subtotal ?? totalAmount;
   const discountAmount = order.pricing?.discountAmount ?? 0;
   const shippingFee = order.pricing?.shippingFee ?? 0;
+  const codFee = order.pricing?.codFee ?? 0;
+  const isCod = order.paymentMethod === 'cod';
   const orderUrl = `${safeAppUrl}/order-confirmation/${order.orderId}`;
 
   const itemsHtml = (order.items || [])
@@ -267,14 +270,16 @@ export async function sendOrderConfirmation(
 
   const content = `
     <div style="text-align: center; margin-bottom: 24px;">
-      <span class="badge badge-confirmed">Payment Confirmed</span>
-      <h2 style="margin: 12px 0 6px 0; font-size: 22px; color: #1c1917;">Thank you for your purchase!</h2>
+      <span class="badge badge-confirmed">${isCod ? 'Cash on Delivery Confirmed' : 'Payment Confirmed'}</span>
+      <h2 style="margin: 12px 0 6px 0; font-size: 22px; color: #1c1917;">Thank you for your order!</h2>
       <p style="margin: 0; color: #78716c; font-size: 14px;">Order #${order.orderId} placed on ${orderDate}</p>
     </div>
 
     <p style="font-size: 15px; line-height: 1.6;">Hello <strong>${customerName}</strong>,</p>
     <p style="font-size: 14px; color: #44403c; line-height: 1.6;">
-      We have received your payment and our artisan team in Kashmir is preparing your items. You will receive tracking details once your package is dispatched.
+      ${isCod
+        ? 'Your Cash on Delivery order is confirmed and our artisan team in Kashmir is preparing your items. Please keep cash or UPI ready at the time of delivery.'
+        : 'We have received your payment and our artisan team in Kashmir is preparing your items. You will receive tracking details once your package is dispatched.'}
     </p>
 
     <table class="table-container">
@@ -300,8 +305,13 @@ export async function sendOrderConfirmation(
           <td colspan="2" style="text-align: right; color: #78716c;">Shipping</td>
           <td style="text-align: right;">${shippingFee === 0 ? 'FREE' : formatPaiseToInr(shippingFee)}</td>
         </tr>
+        ${codFee > 0 ? `
+        <tr class="summary-row">
+          <td colspan="2" style="text-align: right; color: #78716c;">COD Handling Fee</td>
+          <td style="text-align: right;">${formatPaiseToInr(codFee)}</td>
+        </tr>` : ''}
         <tr class="total-row">
-          <td colspan="2" style="text-align: right;">Total Paid</td>
+          <td colspan="2" style="text-align: right;">${isCod ? 'Payable on Delivery' : 'Total Paid'}</td>
           <td style="text-align: right;">${formatPaiseToInr(totalAmount)}</td>
         </tr>
       </tbody>

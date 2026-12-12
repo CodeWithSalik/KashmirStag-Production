@@ -20,9 +20,29 @@ export default function SignupPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
+    if (trimmedName.length < 2) {
+      setError('Full name must be at least 2 characters.');
+      return;
+    }
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).*$/.test(password)) {
+      setError('Password must include at least one uppercase letter, one lowercase letter, and one number.');
+      return;
+    }
+
     setLoading(true);
     try {
-      await signup(name, email, password);
+      await signup(trimmedName, trimmedEmail, password);
       router.push('/');
       router.refresh();
     } catch (err: any) {
@@ -53,6 +73,9 @@ export default function SignupPage() {
           type="text"
           label="Full Name"
           placeholder="Your full name"
+          autoComplete="name"
+          minLength={2}
+          maxLength={100}
           required
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -61,6 +84,7 @@ export default function SignupPage() {
           type="email"
           label="Email Address"
           placeholder="name@example.com"
+          autoComplete="email"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -69,6 +93,9 @@ export default function SignupPage() {
           type="password"
           label="Password"
           placeholder="••••••••"
+          autoComplete="new-password"
+          minLength={8}
+          maxLength={128}
           hint="Must be at least 8 characters with uppercase, lowercase, and a number"
           required
           value={password}

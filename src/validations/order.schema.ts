@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { phoneSchema, pincodeSchema } from './common.schema';
-import { ORDER_STATUSES } from '@/config/constants';
+import { ORDER_STATUSES, PAYMENT_GATEWAYS } from '@/config/constants';
 
 export const addressSchema = z.object({
   name: z.string().trim().min(1, 'Full name is required'),
@@ -24,6 +24,7 @@ export const checkoutSchema = z.object({
     (val) => (typeof val === 'string' && val.trim() !== '' ? val.trim().toUpperCase() : undefined),
     z.string().max(50).optional()
   ) as z.ZodType<string | undefined>,
+  paymentMethod: z.enum(PAYMENT_GATEWAYS).default('razorpay'),
 });
 
 export const updateOrderStatusSchema = z.object({

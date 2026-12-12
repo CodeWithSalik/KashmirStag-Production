@@ -388,15 +388,70 @@ async function runAccountingAndGstRegression() {
   assert.strictEqual(pdfOut.invoiceNumber, resA.computed.invoiceNumber);
   assert.ok(pdfOut.pdfBytes.byteLength > 2000);
 
-  // Restore counter & clean up QA order cleanly
+  // ── 8. Cash on Delivery (+Rs. 49 COD Fee) Tax & Payment Collection ─
+  console.log('\n8. Testing Cash on Delivery (+Rs. 49 COD Fee) Accounting & Collection:');
+  const { markCodOrderPaid } = await import('../src/services/order.service');
+  const codTestOrderId = `KS-QA-COD-${Date.now()}`;
+  const codOrder = await Order.create({
+    orderId: codTestOrderId,
+    email: 'qa-cod@example.com',
+    items: [
+      {
+        productId: new mongoose.Types.ObjectId(),
+        variantId: new mongoose.Types.ObjectId(),
+        title: 'QA Velvet Suit COD',
+        variant: 'Emerald / L',
+        sku: 'KS-QA-COD-01',
+        image: '/uploads/winter-collection/ks-velvet-552-olive-green.jpg',
+        unitPrice: 199900,
+        quantity: 1,
+        lineTotal: 199900,
+      },
+    ],
+    shippingAddress: {
+      name: 'QA COD Buyer',
+      phone: '9999999999',
+      line1: 'Residency Road',
+      city: 'Srinagar',
+      state: 'Jammu and Kashmir',
+      pincode: '190001',
+      country: 'India',
+    },
+    billingAddress: {
+      name: 'QA COD Buyer',
+      phone: '9999999999',
+      line1: 'Residency Road',
+      city: 'Srinagar',
+      state: 'Jammu and Kashmir',
+      pincode: '190001',
+      country: 'India',
+    },
+    pricing: { subtotal: 199900, shippingFee: 0, codFee: 4900, taxAmount: 0, discountAmount: 0, total: 204800 },
+    status: 'confirmed',
+    paymentStatus: 'unpaid',
+    paymentMethod: 'cod',
+    timeline: [{ status: 'confirmed', comment: 'COD test order', createdAt: new Date() }],
+  });
+
+  const paidCodOrder = await markCodOrderPaid(codTestOrderId);
+  assert.strictEqual(paidCodOrder?.paymentStatus, 'paid');
+  assert.ok(paidCodOrder?.invoice?.invoiceNumber, 'COD cash collection must generate sequential GST Tax Invoice');
+
+  const codInvoice = calculateOrderInvoice(paidCodOrder as any, new Map());
+  assert.strictEqual(codInvoice.grandTotal, 204800);
+  assert.strictEqual(codInvoice.taxableValue + codInvoice.totalTaxAmount, 204800);
+  assert.ok(codInvoice.lines.some((l) => l.sku === 'SAC-9965-COD' && l.netInclusive === 4900));
+
+  // Restore counter & clean up QA orders cleanly
   await Order.findByIdAndDelete(created._id);
+  await Order.findByIdAndDelete(codOrder._id);
   if (prevCounter) {
     await Setting.findOneAndUpdate({ key: tempFyKey }, { $set: { value: prevCounter.value } });
   } else {
     await Setting.deleteOne({ key: tempFyKey });
   }
 
-  console.log(`  [PASS] Paid-only guard, concurrent invoice issuance (${resA.computed.invoiceNumber}), and cleanup succeeded`);
+  console.log(`  [PASS] Paid-only guard, concurrent invoice (${resA.computed.invoiceNumber}), COD (+Rs. 49) & cleanup passed`);
   console.log('\n================================================================');
   console.log('  ALL GST, INVOICING & ITR ACCOUNTING TESTS: 100% PASSED');
   console.log('================================================================\n');
