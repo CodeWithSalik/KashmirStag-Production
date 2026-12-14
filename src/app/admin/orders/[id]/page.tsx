@@ -299,7 +299,7 @@ export default function OrderDetailPage() {
                     <span className="font-mono text-rose-600 font-semibold">{order.invoice.creditNoteNumber}</span>
                   </p>
                 )}
-                <p><strong>GSTIN:</strong> <span className="font-mono">PVMPS4360B1ZG</span></p>
+                <p><strong>GSTIN:</strong> <span className="font-mono">01PVMPS4360B1ZG</span></p>
                 <p><strong>Authorised Signatory:</strong> Pirzada Salik Hilal</p>
                 <div className="flex flex-wrap gap-2 pt-2">
                   <Button size="sm" asChild>

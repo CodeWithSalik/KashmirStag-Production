@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
     const page = parseInt(url.searchParams.get('page') || '1', 10);
     const limit = parseInt(url.searchParams.get('limit') || '20', 10);
 
-    const { orders, total } = await getOrdersByUser(user.sub, page, limit);
+    const { orders, total } = await getOrdersByUser(user.sub, page, limit, user.email);
     return successResponse({ orders, total, page, limit });
   } catch (error) {
     return handleApiError(error);

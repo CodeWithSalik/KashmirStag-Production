@@ -27,7 +27,11 @@ export async function getOrderById(orderId: string, userId?: string) {
   return order;
 }
 
-export async function getOrdersByUser(userId: string, page: number, limit: number) {
+export async function getOrdersByUser(userId: string, page: number, limit: number, userEmail?: string) {
+  if (userEmail) {
+    const { claimGuestOrdersAndAddress } = await import('./auth.service');
+    await claimGuestOrdersAndAddress(userId, userEmail).catch(() => {});
+  }
   const skip = (page - 1) * limit;
   const orders = await Order.find({ userId }).sort({ createdAt: -1 }).skip(skip).limit(limit);
   const total = await Order.countDocuments({ userId });

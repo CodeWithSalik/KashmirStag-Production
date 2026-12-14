@@ -114,7 +114,7 @@ const orderSchema = new Schema<IOrder>(
   {
     orderId: { type: String, required: true },
     userId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
-    email: { type: String, required: true },
+    email: { type: String, required: true, lowercase: true, trim: true },
     items: [
       {
         productId: { type: Schema.Types.ObjectId, required: true },

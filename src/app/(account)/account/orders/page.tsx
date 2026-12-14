@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { verifyJwt } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import Order from "@/models/Order";
+import { claimGuestOrdersAndAddress } from "@/services/auth.service";
 import Link from "next/link";
 import { formatPrice } from "@/lib/money";
 
@@ -33,6 +34,10 @@ export default async function OrdersPage() {
   const user = token ? verifyJwt(token) : null;
 
   await connectDB();
+
+  if (user?.sub && user?.email) {
+    await claimGuestOrdersAndAddress(user.sub, user.email).catch(() => {});
+  }
 
   const orders = user
     ? await Order.find({ userId: user.sub }).sort({ createdAt: -1 }).lean()

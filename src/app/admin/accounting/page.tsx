@@ -176,7 +176,7 @@ export default function AdminAccountingPage() {
             GST, ITR Accounting &amp; Tax Invoices
           </h1>
           <p className="text-xs sm:text-sm text-text-secondary mt-1">
-            GSTIN: <span className="font-mono font-semibold text-text">PVMPS4360B1ZG</span> &middot; Authorised Signatory:{' '}
+            GSTIN: <span className="font-mono font-semibold text-text">01PVMPS4360B1ZG</span> &middot; Authorised Signatory:{' '}
             <span className="font-medium text-text">Pirzada Salik Hilal</span>
           </p>
         </div>
@@ -457,7 +457,7 @@ export default function AdminAccountingPage() {
                 <div>
                   <h2 className="text-base font-bold text-text">Generated GST Tax Invoices</h2>
                   <p className="text-xs text-text-secondary">
-                    Every paid order automatically gets a sequential FY Tax Invoice PDF with GSTIN PVMPS4360B1ZG.
+                    Every paid order automatically gets a sequential FY Tax Invoice PDF with GSTIN 01PVMPS4360B1ZG.
                   </p>
                 </div>
               </div>

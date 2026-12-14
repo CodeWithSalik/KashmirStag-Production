@@ -37,11 +37,14 @@ export function toPublicUser(user: any) {
  */
 export async function claimGuestOrdersAndAddress(userId: string, email: string) {
   const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail) return;
+  const escapedEmail = normalizedEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const emailRegex = new RegExp(`^${escapedEmail}$`, 'i');
   const objectUserId = new mongoose.Types.ObjectId(userId);
 
   await Order.updateMany(
-    { userId: null, email: normalizedEmail },
-    { $set: { userId: objectUserId } }
+    { userId: null, email: emailRegex },
+    { $set: { userId: objectUserId, email: normalizedEmail } }
   );
 
   const existingAddressCount = await Address.countDocuments({ userId: objectUserId });
@@ -191,6 +194,8 @@ export async function loginUser(data: LoginSchema) {
   user.lockUntil = undefined;
   user.lastLoginAt = new Date();
   await user.save();
+
+  await claimGuestOrdersAndAddress(user.id, user.email).catch(() => {});
 
   const token = signJwt({ sub: user.id, email: user.email, role: user.role });
 

@@ -382,7 +382,7 @@ async function runAccountingAndGstRegression() {
   );
   assert.ok(resA.computed.invoiceNumber.startsWith('KS/26-27/'));
   assert.strictEqual(resA.computed.supplyType, 'intra_state');
-  assert.strictEqual(resA.computed.sellerGstin, 'PVMPS4360B1ZG');
+  assert.strictEqual(resA.computed.sellerGstin, '01PVMPS4360B1ZG');
 
   const pdfOut = await generateOrderInvoicePdf(testOrderId);
   assert.strictEqual(pdfOut.invoiceNumber, resA.computed.invoiceNumber);

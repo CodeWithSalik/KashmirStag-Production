@@ -1,4 +1,4 @@
-import { BUSINESS_LEGAL_INFO, OrderStatus, PaymentStatus } from '@/config/constants';
+import { BUSINESS_LEGAL_INFO, OrderStatus, PaymentGateway, PaymentStatus } from '@/config/constants';
 
 export interface IndianStateInfo {
   code: string;
@@ -268,6 +268,11 @@ export interface OrderInputForTax {
   createdAt: Date | string;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
+  paymentMethod?: PaymentGateway | string;
+  fulfillment?: {
+    carrier?: string;
+    trackingNumber?: string;
+  };
   email: string;
   items: {
     productId?: string;

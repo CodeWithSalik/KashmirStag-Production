@@ -1,6 +1,7 @@
 import { PDFDocument, PDFPage, StandardFonts, rgb, PDFFont } from 'pdf-lib';
 import { BUSINESS_LEGAL_INFO } from '@/config/constants';
 import { ComputedOrderInvoice, OrderInputForTax, numberToIndianWords } from './tax-engine';
+import { SALIK_SIGNATURE_PNG_BASE64 } from './signature-asset';
 
 function toWinAnsiSafe(text: unknown): string {
   const str = String(text ?? '');
@@ -21,10 +22,10 @@ function formatInr(paise: number): string {
   });
 }
 
-function formatDateIst(dateInput: Date | string): string {
-  return new Date(dateInput).toLocaleDateString('en-IN', {
+function formatDateSlashIst(dateInput: Date | string): string {
+  return new Date(dateInput).toLocaleDateString('en-GB', {
     day: '2-digit',
-    month: 'short',
+    month: '2-digit',
     year: 'numeric',
     timeZone: 'Asia/Kolkata',
   });
@@ -51,6 +52,52 @@ function wrapText(text: string, maxChars: number): string[] {
   return lines;
 }
 
+function drawBrandEmblem(page: PDFPage, centerX: number, topY: number) {
+  const boxSize = 40;
+  const x = centerX - boxSize / 2;
+  const y = topY - boxSize;
+
+  const emerald = rgb(0.059, 0.239, 0.180); // #0F3D2E
+  const gold = rgb(0.776, 0.545, 0.173); // #C68B2C
+  const ivory = rgb(0.98, 0.976, 0.965); // #FAF9F6
+
+  page.drawRectangle({
+    x,
+    y,
+    width: boxSize,
+    height: boxSize,
+    color: emerald,
+    borderColor: gold,
+    borderWidth: 1.5,
+  });
+
+  // Scale favicon SVG paths (64x64 viewBox) crisply inside the 40x40 badge
+  const scale = 0.625;
+  const antlersPath =
+    'M32 50V33M32 34C25.5 34 21 29.5 19.5 23.5C18.5 19.5 16.5 16.5 13 14.5M19.5 23.5C17 22 14.5 22 12 23M22.5 28.5C21.5 25 22 21 24.5 17.5M32 34C38.5 34 43 29.5 44.5 23.5C45.5 19.5 47.5 16.5 51 14.5M44.5 23.5C47 22 49.5 22 52 23M41.5 28.5C42.5 25 42 21 39.5 17.5';
+  const diamondPath = 'M27.5 36.5L32 42.5L36.5 36.5L32 32.5L27.5 36.5Z';
+
+  page.drawSvgPath(antlersPath, {
+    x,
+    y: topY,
+    scale,
+    borderColor: gold,
+    borderWidth: 2,
+  });
+  page.drawSvgPath(diamondPath, {
+    x,
+    y: topY,
+    scale,
+    color: ivory,
+  });
+  page.drawCircle({
+    x: centerX,
+    y: topY - 14 * scale,
+    size: 1.4,
+    color: gold,
+  });
+}
+
 export async function generateInvoicePdfBuffer(
   invoice: ComputedOrderInvoice,
   order: OrderInputForTax,
@@ -63,20 +110,21 @@ export async function generateInvoicePdfBuffer(
 
   const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-  const fontSignature = await pdfDoc.embedFont(StandardFonts.TimesRomanBoldItalic);
+  const signatureImage = await pdfDoc.embedPng(Buffer.from(SALIK_SIGNATURE_PNG_BASE64, 'base64'));
 
-  const pageWidth = 595.28; // A4 width in pt
-  const pageHeight = 841.89; // A4 height in pt
-  const margin = 36;
-  const contentWidth = pageWidth - margin * 2; // 523.28 pt
+  const pageWidth = 595.28; // A4 width
+  const pageHeight = 841.89; // A4 height
+  const margin = 34;
+  const contentWidth = pageWidth - margin * 2; // 527.28 pt
 
   const colors = {
+    emerald: rgb(0.059, 0.239, 0.180),
+    gold: rgb(0.776, 0.545, 0.173),
     ink: rgb(0.11, 0.12, 0.14),
-    muted: rgb(0.38, 0.4, 0.44),
-    border: rgb(0.84, 0.85, 0.88),
-    headerBg: rgb(0.12, 0.14, 0.18),
-    tintBg: rgb(0.97, 0.97, 0.98),
-    accent: rgb(0.55, 0.36, 0.08),
+    muted: rgb(0.37, 0.39, 0.43),
+    lightMuted: rgb(0.55, 0.57, 0.6),
+    border: rgb(0.83, 0.85, 0.87),
+    tintBg: rgb(0.976, 0.973, 0.96),
     white: rgb(1, 1, 1),
   };
 
@@ -87,9 +135,15 @@ export async function generateInvoicePdfBuffer(
     text: string,
     x: number,
     yPos: number,
-    opts?: { size?: number; font?: PDFFont; color?: ReturnType<typeof rgb>; alignRightWidth?: number }
+    opts?: {
+      size?: number;
+      font?: PDFFont;
+      color?: ReturnType<typeof rgb>;
+      alignRightWidth?: number;
+      alignCenterWidth?: number;
+    }
   ) => {
-    const size = opts?.size ?? 9;
+    const size = opts?.size ?? 8.5;
     const font = opts?.font ?? fontRegular;
     const color = opts?.color ?? colors.ink;
     const safe = toWinAnsiSafe(text);
@@ -97,191 +151,245 @@ export async function generateInvoicePdfBuffer(
     if (opts?.alignRightWidth !== undefined) {
       const w = font.widthOfTextAtSize(safe, size);
       drawX = x + opts.alignRightWidth - w;
+    } else if (opts?.alignCenterWidth !== undefined) {
+      const w = font.widthOfTextAtSize(safe, size);
+      drawX = x + (opts.alignCenterWidth - w) / 2;
     }
     page.drawText(safe, { x: drawX, y: yPos, size, font, color });
   };
 
-  // ── Top Banner ─────────────────────────────────────────────────
-  page.drawRectangle({
-    x: margin,
-    y: y - 58,
-    width: contentWidth,
-    height: 58,
-    color: colors.headerBg,
-  });
+  // ── 1. Centered Crest + TAX INVOICE Title ──────────────────────
+  drawBrandEmblem(page, pageWidth / 2, y);
+  y -= 49;
 
-  drawText('KASHMIRSTAG', margin + 14, y - 24, { size: 17, font: fontBold, color: colors.white });
-  drawText(
-    `${BUSINESS_LEGAL_INFO.addressLine1}, ${BUSINESS_LEGAL_INFO.addressLine2}`,
-    margin + 14,
-    y - 38,
-    { size: 8, color: rgb(0.82, 0.84, 0.87) }
-  );
-  drawText(
-    `GSTIN: ${BUSINESS_LEGAL_INFO.gstin}   |   Email: ${BUSINESS_LEGAL_INFO.email}`,
-    margin + 14,
-    y - 50,
-    { size: 8, font: fontBold, color: rgb(0.95, 0.84, 0.56) }
-  );
-
-  drawText('TAX INVOICE', margin + contentWidth - 134, y - 25, {
-    size: 14,
+  drawText('KASHMIR STAG', margin, y, {
+    size: 9,
     font: fontBold,
-    color: colors.white,
-    alignRightWidth: 120,
+    color: colors.emerald,
+    alignCenterWidth: contentWidth,
   });
-  drawText('Original for Recipient', margin + contentWidth - 134, y - 40, {
-    size: 8,
-    color: rgb(0.82, 0.84, 0.87),
-    alignRightWidth: 120,
+  y -= 19;
+
+  drawText('TAX INVOICE', margin, y, {
+    size: 16.5,
+    font: fontBold,
+    color: colors.ink,
+    alignCenterWidth: contentWidth,
   });
+  y -= 11;
 
-  y -= 72;
-
-  // ── Invoice Metadata Grid ──────────────────────────────────────
-  page.drawRectangle({
-    x: margin,
-    y: y - 56,
-    width: contentWidth,
-    height: 56,
-    color: colors.tintBg,
-    borderColor: colors.border,
-    borderWidth: 0.75,
-  });
-
-  const col1 = margin + 10;
-  const col2 = margin + 185;
-  const col3 = margin + 355;
-
-  drawText('INVOICE NO.', col1, y - 15, { size: 7, font: fontBold, color: colors.muted });
-  drawText(invoice.invoiceNumber, col1, y - 27, { size: 9.5, font: fontBold });
-  drawText(`FY ${invoice.financialYear}`, col1, y - 40, { size: 8, color: colors.muted });
-
-  drawText('ORDER & PAYMENT', col2, y - 15, { size: 7, font: fontBold, color: colors.muted });
-  drawText(`Order #${invoice.orderId}`, col2, y - 27, { size: 9, font: fontBold });
-  drawText(
-    options?.paymentId
-      ? `Payment: PAID (${options.paymentId})`
-      : `Payment Status: ${invoice.paymentStatus.toUpperCase()}`,
-    col2,
-    y - 40,
-    { size: 8, color: colors.muted }
-  );
-
-  drawText('INVOICE DATE & SUPPLY', col3, y - 15, { size: 7, font: fontBold, color: colors.muted });
-  drawText(`Issued: ${formatDateIst(invoice.issuedAt)}`, col3, y - 27, { size: 9, font: fontBold });
-  drawText(
-    `PoS: ${invoice.placeOfSupply} (${invoice.placeOfSupplyCode}) | ${
-      invoice.supplyType === 'intra_state' ? 'Intra-State' : 'Inter-State'
-    }`,
-    col3,
-    y - 40,
-    { size: 8, color: colors.muted }
-  );
-
-  y -= 68;
-
-  // ── Billed To / Shipped To ─────────────────────────────────────
-  const addrBoxHeight = 82;
-  const halfWidth = (contentWidth - 10) / 2;
-
-  page.drawRectangle({
-    x: margin,
-    y: y - addrBoxHeight,
-    width: halfWidth,
-    height: addrBoxHeight,
-    borderColor: colors.border,
-    borderWidth: 0.75,
-  });
-  page.drawRectangle({
-    x: margin + halfWidth + 10,
-    y: y - addrBoxHeight,
-    width: halfWidth,
-    height: addrBoxHeight,
-    borderColor: colors.border,
-    borderWidth: 0.75,
-  });
-
-  const bill = order.billingAddress || order.shippingAddress;
-  const ship = order.shippingAddress;
-
-  drawText('BILLED TO', margin + 10, y - 14, { size: 7.5, font: fontBold, color: colors.muted });
-  drawText(bill?.name || invoice.customerName, margin + 10, y - 27, { size: 9.5, font: fontBold });
-  const billAddr = [bill?.line1, bill?.line2].filter(Boolean).join(', ');
-  const billWrap = wrapText(billAddr, 42).slice(0, 2);
-  billWrap.forEach((line, idx) => drawText(line, margin + 10, y - 39 - idx * 11, { size: 8, color: colors.muted }));
-  drawText(
-    `${bill?.city || ''}, ${invoice.placeOfSupply} - ${bill?.pincode || ''}`,
-    margin + 10,
-    y - 62,
-    { size: 8, color: colors.muted }
-  );
-  drawText(`Phone: ${bill?.phone || invoice.customerPhone} | ${invoice.customerEmail}`, margin + 10, y - 74, {
+  drawText('Original for Recipient  |  FY ' + invoice.financialYear, margin, y, {
     size: 7.5,
     color: colors.muted,
+    alignCenterWidth: contentWidth,
+  });
+  y -= 10;
+
+  page.drawLine({
+    start: { x: margin, y },
+    end: { x: margin + contentWidth, y },
+    thickness: 1,
+    color: colors.emerald,
+  });
+  y -= 14;
+
+  // ── 2. 3-Column Reference Metadata Block ───────────────────────
+  const col1X = margin;
+  const col1W = 166;
+  const col2X = margin + 176;
+  const col2W = 172;
+  const col3X = margin + 358;
+  const col3W = contentWidth - 358; // 169.28 pt
+
+  const ship = order.shippingAddress || {};
+  const bill = order.billingAddress || ship;
+  const lineH = 11;
+
+  // Column 1: SHIPPING ADDRESS
+  let y1 = y;
+  drawText('SHIPPING ADDRESS:', col1X, y1, { size: 7.5, font: fontBold, color: colors.ink });
+  y1 -= 13;
+  drawText(ship.name || invoice.customerName, col1X, y1, { size: 8.5, font: fontBold });
+  y1 -= lineH;
+
+  const shipLineText = [ship.line1, ship.line2].filter(Boolean).join(', ');
+  wrapText(shipLineText || '-', 32)
+    .slice(0, 3)
+    .forEach((l) => {
+      drawText(l, col1X, y1, { size: 8, color: colors.muted });
+      y1 -= lineH;
+    });
+
+  drawText(`${ship.city || ''}${ship.pincode ? ` - ${ship.pincode}` : ''}`, col1X, y1, {
+    size: 8,
+    color: colors.muted,
+  });
+  y1 -= lineH;
+  drawText(`${ship.state || invoice.placeOfSupply}, ${ship.country === 'IN' || !ship.country ? 'India' : ship.country}`, col1X, y1, {
+    size: 8,
+    color: colors.muted,
+  });
+  y1 -= lineH;
+  drawText(`State Code : ${invoice.placeOfSupplyCode}`, col1X, y1, { size: 8, color: colors.ink });
+  y1 -= lineH;
+  drawText(`Ph: ${ship.phone || invoice.customerPhone || '-'}`, col1X, y1, { size: 8, color: colors.muted });
+  y1 -= lineH;
+  if (invoice.customerEmail) {
+    wrapText(`Email: ${invoice.customerEmail}`, 32)
+      .slice(0, 2)
+      .forEach((el) => {
+        drawText(el, col1X, y1, { size: 7.5, color: colors.muted });
+        y1 -= 10;
+      });
+  }
+  const billDifferent =
+    bill &&
+    ((bill.line1 || '').trim() !== (ship.line1 || '').trim() ||
+      (bill.pincode || '').trim() !== (ship.pincode || '').trim());
+  if (billDifferent) {
+    drawText(`Billing: ${bill.name || ''}, ${bill.city || ''} ${bill.pincode || ''}`, col1X, y1, {
+      size: 7.2,
+      color: colors.lightMuted,
+    });
+    y1 -= 10;
+  }
+
+  // Column 2: SOLD BY
+  let y2 = y;
+  drawText('SOLD BY:', col2X, y2, { size: 7.5, font: fontBold, color: colors.ink });
+  y2 -= 13;
+  drawText(BUSINESS_LEGAL_INFO.tradeName.toUpperCase(), col2X, y2, {
+    size: 9,
+    font: fontBold,
+    color: colors.emerald,
+  });
+  y2 -= lineH;
+  drawText(`Prop.: ${BUSINESS_LEGAL_INFO.legalName}`, col2X, y2, { size: 8, font: fontBold, color: colors.ink });
+  y2 -= lineH;
+  drawText(BUSINESS_LEGAL_INFO.addressLine1, col2X, y2, { size: 8, color: colors.muted });
+  y2 -= lineH;
+  drawText(BUSINESS_LEGAL_INFO.addressLine2, col2X, y2, { size: 8, color: colors.muted });
+  y2 -= lineH;
+  drawText(`State Code : ${BUSINESS_LEGAL_INFO.stateCode}`, col2X, y2, { size: 8, color: colors.ink });
+  y2 -= lineH;
+  drawText(`Ph: ${BUSINESS_LEGAL_INFO.phone}`, col2X, y2, { size: 8, color: colors.muted });
+  y2 -= lineH;
+  drawText(`GSTIN No. ${BUSINESS_LEGAL_INFO.gstin}`, col2X, y2, { size: 8, font: fontBold, color: colors.ink });
+  y2 -= lineH;
+  drawText(`Website: ${BUSINESS_LEGAL_INFO.website}`, col2X, y2, { size: 7.5, color: colors.muted });
+  y2 -= lineH;
+  drawText(`Email: ${BUSINESS_LEGAL_INFO.email}`, col2X, y2, { size: 7.5, color: colors.muted });
+  y2 -= lineH;
+
+  // Column 3: INVOICE DETAILS
+  let y3 = y;
+  drawText('INVOICE DETAILS:', col3X, y3, { size: 7.5, font: fontBold, color: colors.ink });
+  y3 -= 13;
+
+  const paymentMethodLabel =
+    order.paymentMethod === 'cod' ? 'COD' : order.paymentMethod === 'razorpay' ? 'Online (Razorpay)' : 'Prepaid';
+  const remarkText = order.discount?.couponCode
+    ? `Coupon: ${order.discount.couponCode}`
+    : options?.paymentId
+    ? `Ref: ${options.paymentId}`
+    : 'No Remark.';
+
+  const metaRows: [string, string][] = [
+    ['INVOICE NO.', invoice.invoiceNumber],
+    ['INVOICE DATE', formatDateSlashIst(invoice.issuedAt)],
+    ['ORDER NO.', invoice.orderId],
+    ['ORDER DATE', formatDateSlashIst(invoice.orderDate)],
+    ['CHANNEL', BUSINESS_LEGAL_INFO.tradeName],
+    ['PLACE OF SUPPLY', `${invoice.placeOfSupplyCode} (${invoice.supplyType === 'intra_state' ? 'Intra' : 'Inter'})`],
+    ['SHIPPED BY', order.fulfillment?.carrier || 'Direct / Pending'],
+    ['AWB NO.', order.fulfillment?.trackingNumber || 'Pending'],
+    ['PAYMENT', `${paymentMethodLabel} (${invoice.paymentStatus.toUpperCase()})`],
+    ['REMARK', remarkText],
+  ];
+
+  const labelW = 71;
+  metaRows.forEach(([k, v]) => {
+    drawText(k, col3X, y3, { size: 7.1, font: fontBold, color: colors.muted });
+    drawText(`: ${v}`, col3X + labelW, y3, { size: 7.5, color: colors.ink });
+    y3 -= 10.5;
   });
 
-  const rightX = margin + halfWidth + 20;
-  drawText('SHIPPED TO', rightX, y - 14, { size: 7.5, font: fontBold, color: colors.muted });
-  drawText(ship?.name || invoice.customerName, rightX, y - 27, { size: 9.5, font: fontBold });
-  const shipAddr = [ship?.line1, ship?.line2].filter(Boolean).join(', ');
-  const shipWrap = wrapText(shipAddr, 42).slice(0, 2);
-  shipWrap.forEach((line, idx) => drawText(line, rightX, y - 39 - idx * 11, { size: 8, color: colors.muted }));
-  drawText(
-    `${ship?.city || ''}, ${ship?.state || invoice.placeOfSupply} - ${ship?.pincode || ''}`,
-    rightX,
-    y - 62,
-    { size: 8, color: colors.muted }
-  );
-  drawText(`Country: ${ship?.country || 'India'}`, rightX, y - 74, { size: 7.5, color: colors.muted });
+  const blockBottomY = Math.min(y1, y2, y3) - 8;
 
-  y -= addrBoxHeight + 14;
+  // Subtle vertical hairlines separating the 3 blocks (matching reference)
+  page.drawLine({
+    start: { x: margin + col1W + 5, y: y + 4 },
+    end: { x: margin + col1W + 5, y: blockBottomY + 4 },
+    thickness: 0.6,
+    color: colors.border,
+  });
+  page.drawLine({
+    start: { x: col2X + col2W + 5, y: y + 4 },
+    end: { x: col2X + col2W + 5, y: blockBottomY + 4 },
+    thickness: 0.6,
+    color: colors.border,
+  });
 
-  // ── Line Items Table Header ────────────────────────────────────
-  // Columns total = 523.28 pt
+  y = blockBottomY - 6;
+
+  // ── 3. Detailed Itemized Table ─────────────────────────────────
+  // Width sum = 527.28 pt
+  const taxColLabel = invoice.supplyType === 'intra_state' ? 'CGST+SGST' : 'IGST';
   const cols = [
-    { label: '#', x: margin, w: 18, right: false },
-    { label: 'ITEM & SKU', x: margin + 18, w: 158, right: false },
-    { label: 'HSN', x: margin + 176, w: 34, right: false },
-    { label: 'QTY', x: margin + 210, w: 24, right: true },
-    { label: 'GROSS', x: margin + 234, w: 46, right: true },
-    { label: 'DISC.', x: margin + 280, w: 40, right: true },
-    { label: 'TAXABLE', x: margin + 320, w: 50, right: true },
-    { label: 'GST', x: margin + 370, w: 28, right: true },
-    { label: 'CGST', x: margin + 398, w: 38, right: true },
-    { label: 'SGST', x: margin + 436, w: 38, right: true },
-    { label: 'IGST', x: margin + 474, w: 49, right: true },
+    { label: 'S.NO.', x: margin, w: 24, right: false },
+    { label: 'PRODUCT NAME & SKU', x: margin + 24, w: 170, right: false },
+    { label: 'HSN', x: margin + 194, w: 34, right: false },
+    { label: 'QTY', x: margin + 228, w: 22, right: true },
+    { label: 'UNIT PRICE', x: margin + 250, w: 52, right: true },
+    { label: 'DISCOUNT', x: margin + 302, w: 47, right: true },
+    { label: 'TAXABLE', x: margin + 349, w: 54, right: true },
+    { label: `${taxColLabel} (Val | %)`, x: margin + 403, w: 66, right: true },
+    { label: 'TOTAL (Incl.)', x: margin + 469, w: 58.28, right: true },
   ];
 
   const drawTableHeader = () => {
+    page.drawLine({
+      start: { x: margin, y },
+      end: { x: margin + contentWidth, y },
+      thickness: 0.9,
+      color: colors.emerald,
+    });
     page.drawRectangle({
       x: margin,
-      y: y - 20,
+      y: y - 22,
       width: contentWidth,
-      height: 20,
-      color: colors.headerBg,
+      height: 22,
+      color: colors.tintBg,
     });
     for (const c of cols) {
-      drawText(c.label, c.x + 3, y - 13, {
-        size: 7,
+      drawText(c.label, c.x + 3, y - 14, {
+        size: 6.8,
         font: fontBold,
-        color: colors.white,
+        color: colors.ink,
         alignRightWidth: c.right ? c.w - 6 : undefined,
       });
     }
-    y -= 20;
+    page.drawLine({
+      start: { x: margin, y: y - 22 },
+      end: { x: margin + contentWidth, y: y - 22 },
+      thickness: 0.9,
+      color: colors.emerald,
+    });
+    y -= 24;
   };
 
   drawTableHeader();
 
   invoice.lines.forEach((line, idx) => {
+    const isFeeRow = Boolean(line.isShipping);
     const titleLines = wrapText(
-      line.isShipping ? line.title : `${line.title} (${line.variant})`,
-      30
+      isFeeRow ? line.title : `${line.title}${line.variant && line.variant !== 'Default' ? ` (${line.variant})` : ''}`,
+      32
     ).slice(0, 2);
-    const rowHeight = titleLines.length > 1 ? 30 : 22;
+    const showSkuLine = !isFeeRow && Boolean(line.sku);
+    const rowHeight = (titleLines.length + (showSkuLine ? 1 : 0)) * 10 + 10;
 
-    if (y - rowHeight < 185) {
+    if (y - rowHeight < 215) {
       page = pdfDoc.addPage([pageWidth, pageHeight]);
       y = pageHeight - margin;
       drawTableHeader();
@@ -303,98 +411,148 @@ export async function generateInvoicePdfBuffer(
       color: colors.border,
     });
 
-    const topTextY = y - 10;
-    drawText(String(idx + 1), cols[0].x + 3, topTextY, { size: 7.5 });
+    const topTextY = y - 11;
+    drawText(isFeeRow ? '-' : String(idx + 1), cols[0].x + 3, topTextY, { size: 7.5, color: colors.muted });
+
     titleLines.forEach((tl, ti) => {
-      drawText(tl, cols[1].x + 3, topTextY - ti * 9, { size: 7.5, font: ti === 0 ? fontBold : fontRegular });
+      drawText(tl, cols[1].x + 3, topTextY - ti * 10, {
+        size: 7.8,
+        font: ti === 0 ? fontBold : fontRegular,
+        color: colors.ink,
+      });
     });
+    if (showSkuLine) {
+      drawText(`SKU : ${line.sku}`, cols[1].x + 3, topTextY - titleLines.length * 10, {
+        size: 6.9,
+        color: colors.muted,
+      });
+    }
+
     drawText(line.hsn, cols[2].x + 3, topTextY, { size: 7.5, color: colors.muted });
-    drawText(String(line.quantity), cols[3].x + 3, topTextY, { size: 7.5, alignRightWidth: cols[3].w - 6 });
-    drawText(formatInr(line.grossInclusive), cols[4].x + 3, topTextY, { size: 7.5, alignRightWidth: cols[4].w - 6 });
-    drawText(line.discountAllocated > 0 ? formatInr(line.discountAllocated) : '-', cols[5].x + 3, topTextY, {
+    drawText(String(line.quantity), cols[3].x + 3, topTextY, {
+      size: 7.6,
+      alignRightWidth: cols[3].w - 6,
+    });
+    drawText(`Rs. ${formatInr(line.unitPriceInclusive)}`, cols[4].x + 3, topTextY, {
+      size: 7.5,
+      alignRightWidth: cols[4].w - 6,
+    });
+    drawText(line.discountAllocated > 0 ? formatInr(line.discountAllocated) : '0.00', cols[5].x + 3, topTextY, {
       size: 7.5,
       color: colors.muted,
       alignRightWidth: cols[5].w - 6,
     });
     drawText(formatInr(line.taxableValue), cols[6].x + 3, topTextY, {
-      size: 7.5,
-      font: fontBold,
+      size: 7.6,
       alignRightWidth: cols[6].w - 6,
     });
-    drawText(`${line.gstRate}%`, cols[7].x + 3, topTextY, { size: 7.5, alignRightWidth: cols[7].w - 6 });
-    drawText(line.cgstAmount > 0 ? formatInr(line.cgstAmount) : '-', cols[8].x + 3, topTextY, {
-      size: 7.5,
+    drawText(`${formatInr(line.totalTaxAmount)} | ${line.gstRate}%`, cols[7].x + 3, topTextY, {
+      size: 7.3,
+      alignRightWidth: cols[7].w - 6,
+    });
+    drawText(formatInr(line.netInclusive), cols[8].x + 3, topTextY, {
+      size: 7.8,
+      font: fontBold,
       alignRightWidth: cols[8].w - 6,
-    });
-    drawText(line.sgstAmount > 0 ? formatInr(line.sgstAmount) : '-', cols[9].x + 3, topTextY, {
-      size: 7.5,
-      alignRightWidth: cols[9].w - 6,
-    });
-    drawText(line.igstAmount > 0 ? formatInr(line.igstAmount) : '-', cols[10].x + 3, topTextY, {
-      size: 7.5,
-      alignRightWidth: cols[10].w - 6,
     });
 
     y -= rowHeight;
   });
 
-  if (y < 210) {
+  if (y < 235) {
     page = pdfDoc.addPage([pageWidth, pageHeight]);
     y = pageHeight - margin;
   }
 
-  y -= 14;
-
-  // ── Totals + Words Section ─────────────────────────────────────
-  const leftSummaryWidth = 285;
-  const rightSummaryX = margin + leftSummaryWidth + 14;
-  const rightSummaryWidth = contentWidth - leftSummaryWidth - 14;
-
-  // Amount in words + HSN summary left side
+  // ── 4. Reference-Style NET TOTAL Line & Reverse Charge Note ────
+  y -= 4;
   page.drawRectangle({
     x: margin,
-    y: y - 92,
+    y: y - 24,
+    width: contentWidth,
+    height: 24,
+    color: colors.tintBg,
+    borderColor: colors.border,
+    borderWidth: 0.75,
+  });
+  drawText('NET TOTAL (In Value)', margin + 270, y - 15, {
+    size: 9.5,
+    font: fontBold,
+    color: colors.ink,
+  });
+  drawText(`Rs. ${formatInr(invoice.grandTotal)}`, margin, y - 15, {
+    size: 10.5,
+    font: fontBold,
+    color: colors.emerald,
+    alignRightWidth: contentWidth - 8,
+  });
+
+  y -= 38;
+
+  // ── 5. Detailed Financial Tally + Amount in Words + HSN Breakdown
+  const leftSummaryWidth = 288;
+  const rightSummaryX = margin + leftSummaryWidth + 12;
+  const rightSummaryWidth = contentWidth - leftSummaryWidth - 12; // 227.28 pt
+  const summaryBoxH = 104;
+
+  // Left: Amount in Words + HSN Tax Breakdown
+  page.drawRectangle({
+    x: margin,
+    y: y - summaryBoxH,
     width: leftSummaryWidth,
-    height: 92,
+    height: summaryBoxH,
     borderColor: colors.border,
     borderWidth: 0.75,
     color: colors.tintBg,
   });
-  drawText('INVOICE AMOUNT IN WORDS', margin + 10, y - 14, { size: 7, font: fontBold, color: colors.muted });
-  const wordLines = wrapText(numberToIndianWords(invoice.grandTotal), 46).slice(0, 2);
-  wordLines.forEach((wl, wi) => drawText(wl, margin + 10, y - 27 - wi * 11, { size: 8.5, font: fontBold }));
+  drawText('AMOUNT IN WORDS', margin + 10, y - 13, { size: 7, font: fontBold, color: colors.muted });
+  wrapText(numberToIndianWords(invoice.grandTotal), 48)
+    .slice(0, 2)
+    .forEach((wl, wi) => drawText(wl, margin + 10, y - 24 - wi * 10.5, { size: 8, font: fontBold }));
 
-  drawText('HSN TAX SUMMARY', margin + 10, y - 55, { size: 7, font: fontBold, color: colors.muted });
-  invoice.hsnSummary.slice(0, 3).forEach((hb, hi) => {
+  drawText('HSN / SAC TAX SUMMARY', margin + 10, y - 50, { size: 7, font: fontBold, color: colors.muted });
+  invoice.hsnSummary.slice(0, 4).forEach((hb, hi) => {
+    const taxDetail =
+      invoice.supplyType === 'intra_state'
+        ? `CGST ${formatInr(hb.cgstAmount)} + SGST ${formatInr(hb.sgstAmount)}`
+        : `IGST ${formatInr(hb.igstAmount)}`;
     drawText(
-      `HSN ${hb.hsn} (${hb.taxRate}%): Taxable Rs. ${formatInr(hb.taxableValue)} | Tax Rs. ${formatInr(hb.totalTaxAmount)}`,
+      `HSN ${hb.hsn} (${hb.taxRate}%): Tax. ${formatInr(hb.taxableValue)} | ${taxDetail}`,
       margin + 10,
-      y - 67 - hi * 10,
-      { size: 7.2, color: colors.ink }
+      y - 61 - hi * 10,
+      { size: 6.9, color: colors.ink }
     );
   });
 
-  // Tax & Grand Total right side
+  // Right: Tax & Grand Total Summary Box
   page.drawRectangle({
     x: rightSummaryX,
-    y: y - 92,
+    y: y - summaryBoxH,
     width: rightSummaryWidth,
-    height: 92,
+    height: summaryBoxH,
     borderColor: colors.border,
     borderWidth: 0.75,
   });
 
-  const sumRows = [
-    ['Taxable Value (Ex-GST)', `Rs. ${formatInr(invoice.taxableValue)}`],
-    ['CGST Output', `Rs. ${formatInr(invoice.cgstAmount)}`],
-    ['SGST Output', `Rs. ${formatInr(invoice.sgstAmount)}`],
-    ['IGST Output', `Rs. ${formatInr(invoice.igstAmount)}`],
+  const sumRows: [string, string][] = [
+    ['Gross MRP Subtotal', `Rs. ${formatInr(invoice.grossMrpSubtotal)}`],
+    ...(invoice.discountAmount > 0
+      ? ([['Discount Applied', `-Rs. ${formatInr(invoice.discountAmount)}`]] as [string, string][])
+      : []),
+    ['Total Taxable Value (Ex-GST)', `Rs. ${formatInr(invoice.taxableValue)}`],
+    ...(invoice.supplyType === 'intra_state'
+      ? ([
+          ['CGST Output', `Rs. ${formatInr(invoice.cgstAmount)}`],
+          ['SGST Output', `Rs. ${formatInr(invoice.sgstAmount)}`],
+        ] as [string, string][])
+      : ([['IGST Output', `Rs. ${formatInr(invoice.igstAmount)}`]] as [string, string][])),
   ];
-  sumRows.forEach(([label, val], sIdx) => {
-    const sy = y - 14 - sIdx * 13;
-    drawText(label, rightSummaryX + 10, sy, { size: 8, color: colors.muted });
+
+  sumRows.slice(0, 5).forEach(([label, val], sIdx) => {
+    const sy = y - 14 - sIdx * 12.5;
+    drawText(label, rightSummaryX + 10, sy, { size: 7.6, color: colors.muted });
     drawText(val, rightSummaryX + 10, sy, {
-      size: 8,
+      size: 7.8,
       font: fontBold,
       alignRightWidth: rightSummaryWidth - 20,
     });
@@ -402,96 +560,120 @@ export async function generateInvoicePdfBuffer(
 
   page.drawRectangle({
     x: rightSummaryX,
-    y: y - 92,
+    y: y - summaryBoxH,
     width: rightSummaryWidth,
     height: 24,
-    color: colors.headerBg,
+    color: colors.emerald,
   });
-  drawText('GRAND TOTAL', rightSummaryX + 10, y - 83, { size: 9, font: fontBold, color: colors.white });
-  drawText(`Rs. ${formatInr(invoice.grandTotal)}`, rightSummaryX + 10, y - 83, {
-    size: 10,
+  drawText('GRAND TOTAL', rightSummaryX + 10, y - summaryBoxH + 8, {
+    size: 8.5,
+    font: fontBold,
+    color: colors.white,
+  });
+  drawText(`Rs. ${formatInr(invoice.grandTotal)}`, rightSummaryX + 10, y - summaryBoxH + 8, {
+    size: 9.5,
     font: fontBold,
     color: colors.white,
     alignRightWidth: rightSummaryWidth - 20,
   });
 
-  y -= 112;
+  y -= summaryBoxH + 10;
 
-  // ── Credit Note notice if refunded ─────────────────────────────
+  // Credit Note notice if refunded
   if (invoice.isRefunded) {
     page.drawRectangle({
       x: margin,
-      y: y - 28,
+      y: y - 26,
       width: contentWidth,
-      height: 28,
+      height: 26,
       color: rgb(0.99, 0.94, 0.94),
       borderColor: rgb(0.86, 0.55, 0.55),
       borderWidth: 0.75,
     });
     drawText(
-      `REFUND / CREDIT NOTE ${invoice.creditNoteNumber || ''}: Rs. ${formatInr(invoice.refundAmount)} refunded (Net Payable Turnover: Rs. ${formatInr(invoice.netRevenueInclusive)}).`,
+      `CREDIT NOTE ${invoice.creditNoteNumber || ''}: Rs. ${formatInr(invoice.refundAmount)} refunded (Net Turnover: Rs. ${formatInr(invoice.netRevenueInclusive)}).`,
       margin + 10,
-      y - 17,
-      { size: 8, font: fontBold, color: rgb(0.65, 0.14, 0.14) }
+      y - 16,
+      { size: 7.8, font: fontBold, color: rgb(0.65, 0.14, 0.14) }
     );
-    y -= 38;
+    y -= 34;
   }
 
-  // ── Declaration & Authorised Signatory Block ───────────────────
-  const footerBoxY = Math.min(y - 84, margin + 12);
+  // ── 6. Signature Block (Left, matching reference) & Declaration ─
+  const footerBoxY = Math.min(y - 104, margin + 8);
+  const sigBoxW = 205;
+  const sigBoxH = 100;
+
   page.drawRectangle({
     x: margin,
     y: footerBoxY,
-    width: contentWidth,
-    height: 82,
+    width: sigBoxW,
+    height: sigBoxH,
     borderColor: colors.border,
     borderWidth: 0.75,
   });
 
-  drawText('DECLARATION', margin + 10, footerBoxY + 66, { size: 7, font: fontBold, color: colors.muted });
-  drawText(
-    'We declare that this invoice shows the actual price of the goods described and that all particulars are true and correct.',
-    margin + 10,
-    footerBoxY + 53,
-    { size: 7.5, color: colors.muted }
-  );
-  drawText('Prices are inclusive of applicable GST under Indian GST apparel valuation rules.', margin + 10, footerBoxY + 42, {
-    size: 7.5,
-    color: colors.muted,
+  // Fit signature PNG cleanly inside upper area of sig box while preserving aspect ratio
+  const maxSigW = 158;
+  const maxSigH = 52;
+  const sigRatio = Math.min(maxSigW / signatureImage.width, maxSigH / signatureImage.height);
+  const sigDrawW = signatureImage.width * sigRatio;
+  const sigDrawH = signatureImage.height * sigRatio;
+
+  page.drawImage(signatureImage, {
+    x: margin + (sigBoxW - sigDrawW) / 2,
+    y: footerBoxY + 41 + (maxSigH - sigDrawH) / 2,
+    width: sigDrawW,
+    height: sigDrawH,
   });
-  drawText('This is a computer-generated GST tax invoice.', margin + 10, footerBoxY + 14, {
-    size: 7,
+
+  page.drawLine({
+    start: { x: margin + 14, y: footerBoxY + 37 },
+    end: { x: margin + sigBoxW - 14, y: footerBoxY + 37 },
+    thickness: 0.6,
+    color: colors.border,
+  });
+  drawText(`Authorized Signature for ${BUSINESS_LEGAL_INFO.tradeName}`, margin + 10, footerBoxY + 24, {
+    size: 7.5,
+    font: fontBold,
+    color: colors.ink,
+  });
+  drawText(`${BUSINESS_LEGAL_INFO.authorisedSignatory} (Proprietor)`, margin + 10, footerBoxY + 12, {
+    size: 7.5,
     color: colors.muted,
   });
 
-  const sigBoxX = margin + contentWidth - 185;
-  drawText(`For ${BUSINESS_LEGAL_INFO.tradeName}`, sigBoxX, footerBoxY + 66, {
+  // Right Declaration & Reverse Charge Box
+  const declX = margin + sigBoxW + 12;
+  const declW = contentWidth - sigBoxW - 12;
+  page.drawRectangle({
+    x: declX,
+    y: footerBoxY,
+    width: declW,
+    height: sigBoxH,
+    borderColor: colors.border,
+    borderWidth: 0.75,
+    color: colors.tintBg,
+  });
+
+  drawText('Whether tax is payable under reverse charge - No', declX + 10, footerBoxY + 83, {
     size: 8,
     font: fontBold,
-    alignRightWidth: 175,
-  });
-  // Signature text: strictly "SALIK" per authorised signatory specification
-  drawText(BUSINESS_LEGAL_INFO.signatureText, sigBoxX, footerBoxY + 38, {
-    size: 19,
-    font: fontSignature,
     color: colors.ink,
-    alignRightWidth: 175,
+    alignRightWidth: declW - 20,
   });
-  page.drawLine({
-    start: { x: sigBoxX + 45, y: footerBoxY + 31 },
-    end: { x: sigBoxX + 175, y: footerBoxY + 31 },
-    thickness: 0.7,
-    color: colors.muted,
-  });
-  drawText(BUSINESS_LEGAL_INFO.authorisedSignatory, sigBoxX, footerBoxY + 20, {
-    size: 8.5,
-    font: fontBold,
-    alignRightWidth: 175,
-  });
-  drawText('Authorised Signatory', sigBoxX, footerBoxY + 9, {
-    size: 7.5,
-    color: colors.muted,
-    alignRightWidth: 175,
+  drawText('DECLARATION', declX + 10, footerBoxY + 66, { size: 7, font: fontBold, color: colors.muted });
+  wrapText(
+    'We declare that this invoice shows the actual price of the goods described inclusive of applicable GST under Indian apparel tax rules, and that all particulars are true and correct.',
+    64
+  )
+    .slice(0, 4)
+    .forEach((dl, di) => {
+      drawText(dl, declX + 10, footerBoxY + 55 - di * 10, { size: 7.2, color: colors.muted });
+    });
+  drawText(`Subject to Srinagar, J&K Jurisdiction  |  ${BUSINESS_LEGAL_INFO.website}`, declX + 10, footerBoxY + 11, {
+    size: 7,
+    color: colors.lightMuted,
   });
 
   return pdfDoc.save();

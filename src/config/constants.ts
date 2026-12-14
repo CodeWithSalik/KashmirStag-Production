@@ -167,15 +167,17 @@ export type PaymentGateway = (typeof PAYMENT_GATEWAYS)[number];
 
 // ─── Business Legal & Tax Identity ──────────────────────────────
 export const BUSINESS_LEGAL_INFO = {
-  tradeName: 'KashmirStag',
+  tradeName: 'Kashmir Stag',
   legalName: 'Pirzada Salik Hilal',
-  gstin: 'PVMPS4360B1ZG',
+  gstin: '01PVMPS4360B1ZG',
   authorisedSignatory: 'Pirzada Salik Hilal',
   signatureText: 'SALIK',
   stateName: 'Jammu and Kashmir',
   stateCode: '01',
   addressLine1: 'Srinagar, Kashmir',
   addressLine2: 'Jammu & Kashmir - 190001, India',
+  phone: '+91 7051186634',
+  website: 'kashmir-stag.vercel.app',
   email: 'pirzadasalik116@gmail.com',
 } as const;
 
