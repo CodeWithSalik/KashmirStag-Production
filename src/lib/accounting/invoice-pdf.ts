@@ -671,7 +671,7 @@ export async function generateInvoicePdfBuffer(
     .forEach((dl, di) => {
       drawText(dl, declX + 10, footerBoxY + 55 - di * 10, { size: 7.2, color: colors.muted });
     });
-  drawText(`Subject to Srinagar, J&K Jurisdiction  |  ${BUSINESS_LEGAL_INFO.website}`, declX + 10, footerBoxY + 11, {
+  drawText(`Subject to Kupwara, J&K Jurisdiction  |  ${BUSINESS_LEGAL_INFO.website}`, declX + 10, footerBoxY + 11, {
     size: 7,
     color: colors.lightMuted,
   });

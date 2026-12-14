@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { footerLinks, developerConfig } from '@/config/navigation';
-import { APP_NAME, APP_DESCRIPTION } from '@/config/constants';
+import { APP_NAME, APP_DESCRIPTION, BUSINESS_LEGAL_INFO } from '@/config/constants';
 import { BrandMark } from '@/components/ui/brand-mark';
 import { MapPin, Mail } from 'lucide-react';
 
@@ -29,7 +29,7 @@ export function Footer() {
               </div>
               <div className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 text-brand-700 shrink-0 mt-0.5" />
-                <span>Srinagar, Kashmir<br />Jammu & Kashmir 190001</span>
+                <span>{BUSINESS_LEGAL_INFO.addressLine1}<br />{BUSINESS_LEGAL_INFO.addressLine2}</span>
               </div>
             </div>
           </div>

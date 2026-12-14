@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { ContactForm } from './contact-form';
-import { APP_NAME } from '@/config/constants';
+import { APP_NAME, BUSINESS_LEGAL_INFO } from '@/config/constants';
 import { MapPin, Mail, Clock } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -44,10 +44,9 @@ export default function ContactPage() {
                 <div>
                   <h4 className="font-semibold text-text mb-1">Store Headquarters</h4>
                   <p className="text-text-secondary text-xs leading-relaxed">
-                    {APP_NAME}<br />
-                    Srinagar, Kashmir<br />
-                    Jammu &amp; Kashmir 190001<br />
-                    India
+                    {BUSINESS_LEGAL_INFO.tradeName}<br />
+                    {BUSINESS_LEGAL_INFO.addressLine1}<br />
+                    {BUSINESS_LEGAL_INFO.addressLine2}
                   </p>
                 </div>
               </div>
