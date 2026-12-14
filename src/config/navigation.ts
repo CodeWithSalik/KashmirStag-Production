@@ -1,6 +1,7 @@
 export const mainNavLinks = [
   { label: 'Shop', href: '/shop' },
   { label: 'Categories', href: '/categories' },
+  { label: 'Orders', href: '/account/orders' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
 ];

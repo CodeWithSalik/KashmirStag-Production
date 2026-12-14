@@ -176,7 +176,7 @@ export const BUSINESS_LEGAL_INFO = {
   stateCode: '01',
   addressLine1: 'Srinagar, Kashmir',
   addressLine2: 'Jammu & Kashmir - 190001, India',
-  email: 'support@kashmirstag.com',
+  email: 'pirzadasalik116@gmail.com',
 } as const;
 
 // ─── Accounting Expense Categories ──────────────────────────────

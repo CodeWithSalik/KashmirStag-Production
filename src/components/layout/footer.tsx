@@ -23,8 +23,8 @@ export function Footer() {
             <div className="flex flex-col gap-2 mt-4 text-sm text-text-secondary">
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-brand-700 shrink-0" />
-                <a href="mailto:support@kashmirstag.com" className="hover:text-brand-700 transition-colors">
-                  support@kashmirstag.com
+                <a href="mailto:pirzadasalik116@gmail.com" className="hover:text-brand-700 transition-colors">
+                  pirzadasalik116@gmail.com
                 </a>
               </div>
               <div className="flex items-start gap-2">

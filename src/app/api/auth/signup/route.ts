@@ -19,8 +19,19 @@ export async function POST(request: Request) {
 
     await connectDB();
     const data = await parseBody(request, signupSchema);
-    const { user, token } = await registerUser(data);
-    
+    const result = await registerUser(data);
+
+    if (result.requiresOtp) {
+      return successResponse({
+        requiresOtp: true,
+        email: result.email,
+        message: 'We found previous guest order(s) for this email. Enter the 6-digit code sent to your inbox to claim your orders and complete your account.',
+      });
+    }
+
+    const user = result.user!;
+    const token = result.token!;
+
     // Merge guest cart if sessionId cookie exists
     const cookieHeader = request.headers.get('cookie') || '';
     const match = cookieHeader.match(/sessionId=([^;]+)/);

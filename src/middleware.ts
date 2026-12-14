@@ -37,7 +37,9 @@ export async function middleware(request: NextRequest) {
   // Account routes logic
   if (path.startsWith('/account')) {
     if (!payload) {
-      return NextResponse.redirect(new URL('/login', request.url));
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('redirect', path);
+      return NextResponse.redirect(loginUrl);
     }
   }
 

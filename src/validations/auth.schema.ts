@@ -15,6 +15,27 @@ export const signupSchema = z.object({
       /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).*$/,
       'Password must include uppercase, lowercase, and a number'
     ),
+  otp: z.string().trim().regex(/^\d{6}$/, 'Verification code must be 6 digits').optional(),
+});
+
+export const emailOtpRequestSchema = z.object({
+  email: z.string().trim().email('Please enter a valid email address').toLowerCase(),
+});
+
+export const emailOtpVerifySchema = z.object({
+  email: z.string().trim().email('Please enter a valid email address').toLowerCase(),
+  otp: z.string().trim().regex(/^\d{6}$/, 'Please enter the 6-digit verification code'),
+});
+
+export const setPasswordSchema = z.object({
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .max(128, 'Password cannot exceed 128 characters')
+    .regex(
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).*$/,
+      'Password must include uppercase, lowercase, and a number'
+    ),
 });
 
 export const loginSchema = z.object({

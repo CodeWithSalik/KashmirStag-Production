@@ -70,6 +70,55 @@ export const addressService = {
     return updated;
   },
 
+  saveCheckoutAddressIfNew: async (
+    userId: string,
+    shippingAddress: {
+      name: string;
+      phone: string;
+      line1: string;
+      line2?: string;
+      city: string;
+      state: string;
+      pincode: string;
+      country?: string;
+    }
+  ) => {
+    if (!userId || !shippingAddress) return null;
+
+    const cleanName = (shippingAddress.name || '').trim();
+    const cleanPhone = (shippingAddress.phone || '').replace(/\D/g, '').replace(/^(?:91|0)/, '').trim() || (shippingAddress.phone || '').trim();
+    const cleanLine1 = (shippingAddress.line1 || '').trim();
+    const cleanLine2 = (shippingAddress.line2 || '').trim();
+    const cleanCity = (shippingAddress.city || '').trim();
+    const cleanState = (shippingAddress.state || '').trim();
+    const cleanPincode = (shippingAddress.pincode || '').replace(/\s+/g, '').trim();
+
+    if (!cleanName || !cleanPhone || !cleanLine1 || !cleanCity || !cleanState || !cleanPincode) {
+      return null;
+    }
+
+    const existingAddresses = await Address.find({ userId }).lean();
+    const normalizedTarget = `${cleanLine1.toLowerCase()}|${cleanPincode}|${cleanPhone}`;
+    const duplicate = existingAddresses.find(
+      (addr: any) =>
+        `${String(addr.line1 || '').trim().toLowerCase()}|${String(addr.pincode || '').trim()}|${String(addr.phone || '').trim()}` ===
+        normalizedTarget
+    );
+    if (duplicate) return duplicate;
+
+    return await addressService.createAddress(userId, {
+      name: cleanName,
+      phone: cleanPhone,
+      line1: cleanLine1,
+      line2: cleanLine2 || undefined,
+      city: cleanCity,
+      state: cleanState,
+      pincode: cleanPincode,
+      country: shippingAddress.country || 'IN',
+      isDefault: existingAddresses.length === 0,
+    });
+  },
+
   deleteAddress: async (userId: string, addressId: string) => {
     if (!userId) throw new UnauthorizedError('User authentication required');
     if (!mongoose.Types.ObjectId.isValid(addressId)) {

@@ -14,7 +14,7 @@ export default function AdminSettingsPage() {
 
   const [form, setForm] = useState({
     storeName: 'Kashmir Stag',
-    supportEmail: 'support@kashmirstag.com',
+    supportEmail: 'pirzadasalik116@gmail.com',
     supportPhone: '+91 9906000000',
     freeShippingThreshold: 999,
     standardShippingRate: 49,

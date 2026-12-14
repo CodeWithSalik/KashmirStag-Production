@@ -3,7 +3,7 @@
 import { useCart } from '@/providers/cart-provider';
 import { useAuth } from '@/providers/auth-provider';
 import { formatPrice } from '@/lib/money';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -38,6 +38,8 @@ export default function CheckoutPage() {
   const [paymentOptions, setPaymentOptions] = useState({ enableRazorpay: true, enableCod: true });
   const [paymentMethod, setPaymentMethod] = useState<PaymentGateway>('cod');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [completedOrderId, setCompletedOrderId] = useState<string | null>(null);
+  const isOrderCompletedRef = useRef(false);
   const [error, setError] = useState('');
 
   const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
@@ -131,11 +133,23 @@ export default function CheckoutPage() {
     }
   }, [couponCode]);
 
-  if (isLoading) return <div className="p-8 text-center">Loading...</div>;
-  if (items.length === 0) {
-    router.push('/cart');
-    return null;
+  useEffect(() => {
+    if (!isLoading && items.length === 0 && !isOrderCompletedRef.current && !completedOrderId) {
+      router.replace('/cart');
+    }
+  }, [isLoading, items.length, completedOrderId, router]);
+
+  if (completedOrderId || isOrderCompletedRef.current) {
+    return (
+      <div className="container-page py-20 text-center space-y-3">
+        <div className="w-8 h-8 border-2 border-brand-700 border-t-transparent rounded-full animate-spin mx-auto" />
+        <p className="text-sm font-medium text-text">Order placed! Redirecting to order confirmation...</p>
+      </div>
+    );
   }
+
+  if (isLoading) return <div className="p-8 text-center">Loading...</div>;
+  if (items.length === 0) return null;
 
   const shipping = subtotal >= FREE_SHIPPING_THRESHOLD_PAISE ? 0 : STANDARD_SHIPPING_FEE_PAISE;
   const codFee = paymentMethod === 'cod' ? COD_FEE_PAISE : 0;
@@ -180,8 +194,10 @@ export default function CheckoutPage() {
       const { orderId, paymentMethod: confirmedMethod, razorpayOrderId, amount, currency, keyId } = data.data;
 
       if (confirmedMethod === 'cod') {
+        isOrderCompletedRef.current = true;
+        setCompletedOrderId(orderId);
         await refreshCart();
-        router.push(`/order-confirmation/${orderId}`);
+        router.replace(`/order-confirmation/${orderId}`);
         return;
       }
 
@@ -197,6 +213,7 @@ export default function CheckoutPage() {
         description: `Order ${orderId}`,
         order_id: razorpayOrderId,
         handler: async function (response: any) {
+          setIsProcessing(true);
           try {
             const verifyRes = await fetch('/api/checkout/verify', {
               method: 'POST',
@@ -208,14 +225,26 @@ export default function CheckoutPage() {
               }),
             });
             if (verifyRes.ok) {
+              isOrderCompletedRef.current = true;
+              setCompletedOrderId(orderId);
               await refreshCart();
-              router.push(`/order-confirmation/${orderId}`);
+              router.replace(`/order-confirmation/${orderId}`);
             } else {
-              setError('Payment verification failed');
+              const verifyData = await verifyRes.json().catch(() => ({}));
+              setError(verifyData.error || 'Payment verification failed');
+              setIsProcessing(false);
             }
-          } catch (e) {
+          } catch {
             setError('Payment verification error');
+            setIsProcessing(false);
           }
+        },
+        modal: {
+          ondismiss: function () {
+            if (!isOrderCompletedRef.current) {
+              setIsProcessing(false);
+            }
+          },
         },
         prefill: {
           name: address.name,
@@ -228,12 +257,11 @@ export default function CheckoutPage() {
       const rzp = new (window as any).Razorpay(options);
       rzp.on('payment.failed', function (response: any) {
         setError(response.error?.description || 'Payment was declined or cancelled');
+        setIsProcessing(false);
       });
       rzp.open();
-
     } catch (err: any) {
       setError(err.message);
-    } finally {
       setIsProcessing(false);
     }
   };
@@ -334,7 +362,8 @@ export default function CheckoutPage() {
                   type="email"
                   label="Email Address"
                   placeholder="name@example.com"
-                  hint="We will send your order confirmation and dispatch tracking details here."
+                  autoComplete="email"
+                  hint="For order tracking and Email OTP login to view your orders anytime."
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -343,15 +372,18 @@ export default function CheckoutPage() {
               <Input 
                 label="Full Name" 
                 placeholder="Recipient's full name" 
+                autoComplete="name"
                 required 
                 value={address.name} 
                 onChange={(e) => setAddress({ ...address, name: e.target.value })} 
               />
               <Input 
                 type="tel"
+                inputMode="tel"
                 label="Phone Number" 
                 placeholder="10-digit mobile number" 
-                hint="Required for courier delivery coordination and OTP"
+                autoComplete="tel"
+                hint="Required for courier delivery coordination"
                 required 
                 value={address.phone} 
                 onChange={(e) => setAddress({ ...address, phone: e.target.value })} 
@@ -359,6 +391,7 @@ export default function CheckoutPage() {
               <Input 
                 label="Street Address / House No." 
                 placeholder="House, Flat or Apartment No., Street Name" 
+                autoComplete="street-address"
                 required 
                 value={address.line1} 
                 onChange={(e) => setAddress({ ...address, line1: e.target.value })} 
@@ -373,6 +406,7 @@ export default function CheckoutPage() {
                 <Input 
                   label="City / Town" 
                   placeholder="City" 
+                  autoComplete="address-level2"
                   required 
                   value={address.city} 
                   onChange={(e) => setAddress({ ...address, city: e.target.value })} 
@@ -380,18 +414,27 @@ export default function CheckoutPage() {
                 <Input 
                   label="State / Province" 
                   placeholder="State" 
+                  autoComplete="address-level1"
                   required 
                   value={address.state} 
                   onChange={(e) => setAddress({ ...address, state: e.target.value })} 
                 />
               </div>
               <Input 
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
                 label="PIN Code" 
                 placeholder="6-digit postal code" 
+                autoComplete="postal-code"
                 required 
                 value={address.pincode} 
-                onChange={(e) => setAddress({ ...address, pincode: e.target.value })} 
+                onChange={(e) => setAddress({ ...address, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) })} 
               />
+              <p className="text-[11px] text-text-secondary flex items-center gap-1.5 pt-1">
+                <CheckCircle2 className="w-3.5 h-3.5 text-brand-700 shrink-0" />
+                <span>Your delivery address is saved automatically for faster checkout next time.</span>
+              </p>
             </div>
           )}
         </div>
@@ -550,6 +593,12 @@ export default function CheckoutPage() {
                 : `Pay ${formatPrice(total)}`}
             </span>
           </Button>
+
+          {(!address.name || !address.phone || !address.line1 || !address.city || !address.state || !address.pincode || (!user && !email)) && (
+            <p className="text-[11px] text-text-secondary text-center mt-2">
+              Complete all required shipping fields to place your order.
+            </p>
+          )}
 
           <div className="mt-6 pt-5 border-t border-border space-y-2.5">
             <div className="flex items-center gap-2 text-xs text-text-secondary">

@@ -573,3 +573,48 @@ export async function sendPasswordReset(email: string, resetUrl: string): Promis
 
   return sendEmail(email, `Password Reset Request - ${APP_NAME}`, getEmailLayout(content, `Reset your password for ${APP_NAME}`));
 }
+
+/**
+ * Dispatches 6-digit Email OTP verification code for passwordless sign-in or guest order claim.
+ */
+export async function sendLoginOtpEmail(
+  email: string,
+  otp: string,
+  name?: string,
+  context: 'login' | 'claim' = 'login'
+): Promise<EmailSendResult> {
+  const greetingName = name || 'Valued Customer';
+  const headline = context === 'claim' ? 'Verify Your Email to Access Orders' : 'Your Kashmir Stag Sign-In Code';
+  const subtitle =
+    context === 'claim'
+      ? 'Use this verification code to claim your guest orders and complete your account.'
+      : 'Use this one-time verification code to sign in securely to your account.';
+
+  const content = `
+    <div style="text-align: center; margin-bottom: 24px;">
+      <h2 style="font-size: 22px; color: #1c1917; margin: 0 0 8px 0;">${headline}</h2>
+      <p style="font-size: 14px; color: #78716c; margin: 0;">${subtitle}</p>
+    </div>
+
+    <p style="font-size: 15px; line-height: 1.6;">Hello <strong>${greetingName}</strong>,</p>
+    <p style="font-size: 14px; color: #44403c; line-height: 1.6;">
+      Enter the 6-digit code below. It expires in <strong>10 minutes</strong>:
+    </p>
+
+    <div style="text-align: center; margin: 28px 0;">
+      <div style="display: inline-block; padding: 14px 28px; background: #FAF9F6; border: 2px solid #0F3D2E; border-radius: 10px; font-family: monospace; font-size: 30px; font-weight: 700; letter-spacing: 6px; color: #0F3D2E;">
+        ${otp}
+      </div>
+    </div>
+
+    <p style="font-size: 12px; color: #a8a29e; line-height: 1.5;">
+      If you did not request this code, you can safely ignore this email. Never share your OTP with anyone.
+    </p>
+  `;
+
+  return sendEmail(
+    email,
+    `${otp} is your ${APP_NAME} verification code`,
+    getEmailLayout(content, `Your verification code is ${otp}`)
+  );
+}

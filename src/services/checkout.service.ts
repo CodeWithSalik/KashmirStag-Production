@@ -16,6 +16,62 @@ import {
 import { recordAndSendOrderNotification } from './order.service';
 import { sendOrderConfirmation } from '@/lib/email';
 import { getPaymentMethodSettings } from './settings.service';
+import User from '@/models/User';
+import { addressService } from './address.service';
+
+async function syncPostCheckoutAccountAndAddress(
+  authenticatedUserId: string | undefined,
+  email: string,
+  shippingAddress: any,
+  orderId: string
+): Promise<boolean> {
+  try {
+    const normalizedEmail = (email || '').trim().toLowerCase();
+    let targetUserId = authenticatedUserId;
+    let guestAccountCreated = false;
+
+    if (!targetUserId && normalizedEmail && normalizedEmail !== 'customer@kashmirstag.com') {
+      let account = await User.findOne({ email: normalizedEmail });
+      if (!account) {
+        try {
+          account = await User.create({
+            name: (shippingAddress?.name || '').trim() || normalizedEmail.split('@')[0],
+            email: normalizedEmail,
+            phone: shippingAddress?.phone,
+            role: 'customer',
+            status: 'active',
+            emailVerified: false,
+            mustSetPassword: true,
+          });
+          guestAccountCreated = true;
+        } catch (dupErr: any) {
+          if (dupErr?.code === 11000) {
+            account = await User.findOne({ email: normalizedEmail });
+          } else {
+            throw dupErr;
+          }
+        }
+      }
+
+      if (account) {
+        targetUserId = account._id.toString();
+        await Order.updateOne(
+          { orderId, userId: null },
+          { $set: { userId: account._id } }
+        );
+      }
+    }
+
+    if (targetUserId && shippingAddress) {
+      await addressService.saveCheckoutAddressIfNew(targetUserId, shippingAddress);
+    }
+
+    return guestAccountCreated;
+  } catch (err: any) {
+    console.warn(`[Checkout] Post-checkout account/address sync warning for ${orderId}:`, err?.message || err);
+    return false;
+  }
+}
 
 export async function processCheckout(userId: string | undefined, sessionId: string | undefined, data: any, email: string) {
   const paymentMethod: PaymentGateway = data.paymentMethod === 'cod' ? 'cod' : 'razorpay';
@@ -174,6 +230,13 @@ export async function processCheckout(userId: string | undefined, sessionId: str
       }
     }
 
+    const guestAccountCreated = await syncPostCheckoutAccountAndAddress(
+      userId,
+      email,
+      data.shippingAddress,
+      orderIdVal
+    );
+
     if (paymentMethod === 'cod' && createdCodOrder) {
       await recordAndSendOrderNotification(createdCodOrder, 'confirmed', () =>
         sendOrderConfirmation(createdCodOrder.email, {
@@ -192,6 +255,7 @@ export async function processCheckout(userId: string | undefined, sessionId: str
         paymentMethod: 'cod' as const,
         amount: amountVal,
         currency: currencyVal,
+        guestAccountCreated,
       };
     }
 
@@ -205,6 +269,7 @@ export async function processCheckout(userId: string | undefined, sessionId: str
       amount: amountVal,
       currency: currencyVal,
       keyId,
+      guestAccountCreated,
     };
   } finally {
     await session.endSession();

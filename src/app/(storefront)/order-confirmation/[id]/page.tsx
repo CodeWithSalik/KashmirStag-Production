@@ -1,11 +1,13 @@
 import React from 'react';
+import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { connectDB } from '@/lib/db';
+import { verifyJwt } from '@/lib/auth';
 import Order from '@/models/Order';
 import Link from 'next/link';
 import Image from 'next/image';
 import { formatPrice } from '@/lib/money';
-import { CheckCircle2, ShoppingBag, ArrowRight } from 'lucide-react';
+import { CheckCircle2, ShoppingBag, ArrowRight, Mail } from 'lucide-react';
 import mongoose from 'mongoose';
 
 export const dynamic = 'force-dynamic';
@@ -13,6 +15,10 @@ export const dynamic = 'force-dynamic';
 export default async function OrderConfirmationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await connectDB();
+
+  const cookieStore = await cookies();
+  const token = cookieStore.get('auth-token')?.value;
+  const authUser = token ? verifyJwt(token) : null;
 
   const isObjectId = mongoose.Types.ObjectId.isValid(id) && /^[0-9a-fA-F]{24}$/.test(id);
   const order = await Order.findOne({
@@ -145,6 +151,26 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
           </div>
         </div>
       </div>
+
+      {!authUser && order.email && (
+        <div className="mt-6 p-4 rounded-xl bg-brand-50/70 border border-brand-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5 text-xs text-text-secondary">
+            <Mail className="w-4 h-4 text-brand-700 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold text-text">Your account &amp; delivery address have been saved</p>
+              <p className="mt-0.5 leading-relaxed">
+                Sign in anytime with <strong>Email OTP</strong> using <strong>{order.email}</strong> to set a password and track your order.
+              </p>
+            </div>
+          </div>
+          <Link
+            href={`/login?mode=otp&email=${encodeURIComponent(order.email)}&redirect=${encodeURIComponent(`/account/orders/${order.orderId}`)}`}
+            className="shrink-0 inline-flex items-center justify-center px-3.5 py-2 text-xs font-semibold rounded-lg bg-brand-700 text-white hover:bg-brand-800 transition"
+          >
+            Track Order via OTP
+          </Link>
+        </div>
+      )}
 
       <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
         <Link

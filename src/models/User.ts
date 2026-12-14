@@ -10,6 +10,10 @@ export interface IUser extends Document {
   status: UserStatus;
   emailVerified: boolean;
   emailVerificationToken?: string;
+  mustSetPassword?: boolean;
+  emailOtpCode?: string;
+  emailOtpExpires?: Date;
+  emailOtpAttempts?: number;
   passwordResetToken?: string;
   passwordResetExpires?: Date;
   failedLoginAttempts: number;
@@ -29,6 +33,10 @@ const userSchema = new Schema<IUser>(
     status: { type: String, enum: USER_STATUSES, default: 'active' },
     emailVerified: { type: Boolean, default: false },
     emailVerificationToken: { type: String },
+    mustSetPassword: { type: Boolean, default: false },
+    emailOtpCode: { type: String },
+    emailOtpExpires: { type: Date },
+    emailOtpAttempts: { type: Number, default: 0 },
     passwordResetToken: { type: String },
     passwordResetExpires: { type: Date },
     failedLoginAttempts: { type: Number, default: 0 },

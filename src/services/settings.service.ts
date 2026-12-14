@@ -2,7 +2,7 @@ import Setting from '@/models/Setting';
 
 export const DEFAULT_STORE_SETTINGS: Record<string, any> = {
   storeName: 'Kashmir Stag',
-  supportEmail: 'support@kashmirstag.com',
+  supportEmail: 'pirzadasalik116@gmail.com',
   supportPhone: '+91 9906000000',
   freeShippingThreshold: 999,
   standardShippingRate: 49,

@@ -29,7 +29,15 @@ export async function GET(request: Request) {
       }
     }
 
-    return successResponse({ user: { id: user.id, name: user.name, email: user.email, role: user.role } });
+    return successResponse({
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        mustSetPassword: Boolean(user.mustSetPassword),
+      },
+    });
   } catch (error) {
     const response = handleApiError(error);
     clearAuthCookie(response);

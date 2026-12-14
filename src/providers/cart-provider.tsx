@@ -47,9 +47,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (res.ok) {
         const data = await res.json();
         setItems(data.data?.items || []);
-        if (data.data?.cart?.couponCode) {
-          setCouponCode(data.data.cart.couponCode);
-        }
+        setCouponCode(data.data?.cart?.couponCode || null);
       }
     } catch (error) {
       console.error('Failed to fetch cart', error);
