@@ -1,16 +1,18 @@
 import { Metadata } from 'next';
 import { FAQAccordion } from './faq-accordion';
 import { APP_NAME } from '@/config/constants';
+import { generateStaticPageSeo } from '@/config/seo';
 
-export const metadata: Metadata = {
-  title: `Frequently Asked Questions | ${APP_NAME}`,
-  description: 'Find answers to common questions about shipping, returns, payments, and our products.',
-};
+export const metadata: Metadata = generateStaticPageSeo({
+  title: 'Frequently Asked Questions',
+  description: `Find answers to common questions about shipping, 7-day returns, Razorpay & COD payments, sizing, and authentic Kashmiri apparel at ${APP_NAME}.`,
+  path: '/faq',
+});
 
 const faqs = [
   {
     question: "What is your shipping policy?",
-    answer: "We offer free standard shipping on all orders over ₹1,499. Orders are typically processed within 1-2 business days and standard delivery takes 3-7 business days depending on your location in India."
+    answer: "We offer free standard shipping on all prepaid orders over ₹999. Orders are typically processed within 1-2 business days and standard delivery takes 3-7 business days depending on your location in India."
   },
   {
     question: "Do you ship internationally?",
@@ -39,8 +41,25 @@ const faqs = [
 ];
 
 export default function FAQPage() {
+  const faqJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer,
+      },
+    })),
+  };
+
   return (
     <div className="container mx-auto px-4 py-12 md:py-20 max-w-4xl">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
       <div className="text-center mb-12">
         <h1 className="text-4xl md:text-5xl font-bold text-brand-800 mb-4">Frequently Asked Questions</h1>
         <p className="text-lg text-text-secondary">

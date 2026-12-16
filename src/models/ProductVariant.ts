@@ -40,7 +40,8 @@ const productVariantSchema = new Schema<IProductVariant>(
   { timestamps: true }
 );
 
-productVariantSchema.index({ productId: 1 });
+productVariantSchema.index({ productId: 1, isActive: 1 });
+productVariantSchema.index({ isActive: 1, availableQty: 1, productId: 1 });
 productVariantSchema.index({ productId: 1, size: 1, color: 1 }, { unique: true });
 
 export default (mongoose.models.ProductVariant as mongoose.Model<IProductVariant>) || mongoose.model<IProductVariant>('ProductVariant', productVariantSchema);

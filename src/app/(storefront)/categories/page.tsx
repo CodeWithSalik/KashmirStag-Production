@@ -1,53 +1,46 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { connectDB } from '@/lib/db';
-import Category from '@/models/Category';
-import Product from '@/models/Product';
+import { Metadata } from 'next';
+import { getCachedCategoriesWithCount } from '@/lib/catalog-cache';
 import { Breadcrumb } from '@/components/ui/breadcrumb';
+import { generateStaticPageSeo, CORE_SEO_KEYWORDS } from '@/config/seo';
+import { APP_URL } from '@/config/constants';
 
-export const revalidate = 60;
+export const revalidate = 120;
 
-export const metadata = {
-  title: 'Categories | KashmirStag',
-  description: 'Browse all categories of premium clothing and lifestyle products from KashmirStag.',
-};
+export const metadata: Metadata = generateStaticPageSeo({
+  title: 'Shop by Category — Kashmiri Suits, Shawls, Velvet Sets & Knitwear',
+  description:
+    'Explore Kashmir Stag curated categories including Kashmiri Embroidered Suits, Kani & Sozni Shawls, Pherans, Stoles & Wraps, Velvet Co-ords, and Winter Sweaters.',
+  path: '/categories',
+  keywords: CORE_SEO_KEYWORDS,
+});
 
 export default async function CategoriesPage() {
-  await connectDB();
-  const categories = await Category.find({ isActive: { $ne: false } })
-    .select('name slug description image sortOrder')
-    .sort({ sortOrder: 1 })
-    .lean();
+  const categoriesWithCount = await getCachedCategoriesWithCount();
 
-  const categoryIds = categories.map((c: any) => c._id);
-  const countAggregations = categoryIds.length
-    ? await Product.aggregate([
-        {
-          $match: {
-            status: 'active',
-            $or: [{ categoryId: { $in: categoryIds } }, { category: { $in: categoryIds } }],
-          },
-        },
-        {
-          $group: {
-            _id: { $ifNull: ['$categoryId', '$category'] },
-            count: { $sum: 1 },
-          },
-        },
-      ])
-    : [];
-
-  const countMap = new Map<string, number>(
-    countAggregations.map((item: any) => [item._id?.toString(), item.count])
-  );
-
-  const categoriesWithCount = categories.map((cat: any) => ({
-    ...cat,
-    productCount: countMap.get(cat._id.toString()) || 0,
-  }));
+  const categoriesJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Categories | Kashmir Stag',
+    url: `${APP_URL}/categories`,
+    mainEntity: {
+      '@type': 'ItemList',
+      itemListElement: categoriesWithCount.map((cat, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        url: `${APP_URL}/category/${cat.slug}`,
+        name: cat.name,
+      })),
+    },
+  };
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(categoriesJsonLd) }}
+      />
       <Breadcrumb
         items={[
           { label: 'Home', href: '/' },
@@ -57,7 +50,7 @@ export default async function CategoriesPage() {
       />
 
       <div className="text-center max-w-2xl mx-auto mb-12">
-        <span className="text-xs font-semibold uppercase tracking-widest text-gold-600">Curated Heritage</span>
+        <span className="text-xs font-semibold uppercase tracking-widest text-brand-700">Curated Heritage</span>
         <h1 className="font-serif text-3xl sm:text-4xl font-bold text-text mt-1 mb-3">Shop by Category</h1>
         <p className="text-text-secondary">
           Explore our exclusive collections handcrafted and selected for comfort, style, and quality.
@@ -70,7 +63,7 @@ export default async function CategoriesPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {categoriesWithCount.map((cat: any) => (
+          {categoriesWithCount.map((cat) => (
             <Link
               key={cat.slug}
               href={`/category/${cat.slug}`}
@@ -89,10 +82,10 @@ export default async function CategoriesPage() {
               )}
               <div className="hero-scrim absolute inset-0 z-10" />
               <div className="relative z-20 text-white">
-                <span className="text-[11px] uppercase tracking-wider font-semibold text-gold-300">
+                <span className="text-[11px] uppercase tracking-wider font-semibold text-surface-200">
                   {cat.productCount} {cat.productCount === 1 ? 'Product' : 'Products'}
                 </span>
-                <h2 className="font-serif text-2xl font-bold mt-1 text-white group-hover:text-gold-200 transition-colors">
+                <h2 className="font-serif text-2xl font-bold mt-1 text-white group-hover:text-brand-100 transition-colors">
                   {cat.name}
                 </h2>
                 {cat.description && (
@@ -100,7 +93,7 @@ export default async function CategoriesPage() {
                     {cat.description}
                   </p>
                 )}
-                <span className="inline-flex items-center gap-1 text-sm font-semibold text-gold-300 mt-3 group-hover:translate-x-1 transition-transform">
+                <span className="inline-flex items-center gap-1 text-sm font-semibold text-white mt-3 group-hover:translate-x-1 transition-transform">
                   Explore the Collection &rarr;
                 </span>
               </div>

@@ -22,6 +22,7 @@ export type ProductCardType = {
 export function ProductCard({ product }: { product: ProductCardType }) {
   const [imgSrc, setImgSrc] = useState<string>(product.image || '/images/placeholder.svg');
   const [secondaryError, setSecondaryError] = useState(false);
+  const [showSecondary, setShowSecondary] = useState(false);
 
   const hasDiscount = Boolean(product.compareAtPrice && product.compareAtPrice > product.basePrice);
   const discountPercent = hasDiscount
@@ -29,21 +30,23 @@ export function ProductCard({ product }: { product: ProductCardType }) {
     : 0;
 
   const hasSecondary = Boolean(
-    product.secondaryImage && product.secondaryImage !== product.image && !secondaryError
+    showSecondary && product.secondaryImage && product.secondaryImage !== product.image && !secondaryError
   );
 
   return (
     <Link
       href={`/product/${product.slug}`}
-      className="group flex flex-col gap-3 rounded-xl p-2 -m-2 transition-all duration-200 hover:-translate-y-0.5 hover:bg-surface-card hover:shadow-elevated"
+      onMouseEnter={() => setShowSecondary(true)}
+      onFocus={() => setShowSecondary(true)}
+      className="group isolate flex flex-col gap-3 rounded-xl p-2 -m-2 transition-colors duration-150 hover:bg-surface-card"
     >
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-surface-secondary border border-border group-hover:border-border-strong transition-colors duration-200">
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-surface-secondary border border-border group-hover:border-brand-700/35 transition-colors duration-150">
         <Image
           src={imgSrc}
           alt={product.title}
           fill
           sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
-          className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
+          className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
           onError={() => setImgSrc('/images/placeholder.svg')}
         />
         {hasSecondary && (
@@ -51,13 +54,14 @@ export function ProductCard({ product }: { product: ProductCardType }) {
             src={product.secondaryImage!}
             alt={`${product.title} alternate view`}
             fill
+            loading="lazy"
             sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 25vw"
             className="object-cover opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100"
             onError={() => setSecondaryError(true)}
           />
         )}
         {hasDiscount && (
-          <span className="absolute left-2.5 top-2.5 z-10 bg-crimson-600 text-white text-[10px] font-bold tracking-wider uppercase px-2 py-1 rounded shadow-sm tabular-nums">
+          <span className="absolute left-2.5 top-2.5 z-10 bg-crimson-600 text-white text-[10px] font-bold tracking-wider uppercase px-2 py-1 rounded shadow-crimson-tint tabular-nums">
             FLAT {discountPercent}% OFF
           </span>
         )}
@@ -65,7 +69,7 @@ export function ProductCard({ product }: { product: ProductCardType }) {
 
       <div className="flex flex-col gap-1 px-0.5">
         {product.categoryName && (
-          <span className="text-[11px] uppercase tracking-wider font-semibold text-gold-600">
+          <span className="text-[11px] uppercase tracking-wider font-semibold text-text-tertiary">
             {product.categoryName}
           </span>
         )}

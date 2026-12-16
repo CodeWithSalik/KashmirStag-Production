@@ -4,15 +4,18 @@ import { FilterSidebar } from "@/components/shared/filter-sidebar";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
 import { connectDB } from "@/lib/db";
 import Product from '@/models/Product';
-import Category from '@/models/Category';
+import { getCachedActiveCategories } from '@/lib/catalog-cache';
 import { ProductCardType } from "@/components/product/product-card";
+import { generateStaticPageSeo } from "@/config/seo";
 
 export const dynamic = 'force-dynamic';
 
-export const metadata: Metadata = {
-  title: "Search Results | KashmirStag",
-  description: "Search products at KashmirStag.",
-};
+export const metadata: Metadata = generateStaticPageSeo({
+  title: "Search Products",
+  description: "Search authentic Kashmiri suits, shawls, velvet co-ords, and winter knitwear at Kashmir Stag.",
+  path: "/search",
+  noIndex: true,
+});
 
 export default async function SearchPage({ 
   searchParams 
@@ -23,20 +26,28 @@ export default async function SearchPage({
   const query = resolvedParams.q || "";
   await connectDB();
 
-  let productsDocs: any[] = [];
-  if (query.trim()) {
-    const searchRegex = new RegExp(query.trim(), "i");
-    productsDocs = (await Product.find({
-      status: 'active',
-      $or: [
-        { title: searchRegex },
-        { description: searchRegex },
-        { tags: { $in: [searchRegex] } }
-      ]
-    }).populate('categoryId', 'name').lean()) as any[];
-  }
+  const [productsDocs, categories] = await Promise.all([
+    query.trim()
+      ? (async () => {
+          const escaped = query.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const searchRegex = new RegExp(escaped, "i");
+          return Product.find({
+            status: 'active',
+            $or: [
+              { title: searchRegex },
+              { description: searchRegex },
+              { tags: { $in: [searchRegex] } }
+            ]
+          })
+            .select('title slug images basePrice compareAtPrice avgRating reviewCount categoryId')
+            .limit(48)
+            .lean() as Promise<any[]>;
+        })()
+      : Promise.resolve([]),
+    getCachedActiveCategories(),
+  ]);
 
-  const categoriesDocs = (await Category.find({ $or: [{ isActive: true }, { status: 'active' }] }).lean()) as any[];
+  const categoryNameMap = new Map(categories.map((c) => [c.id, c.name]));
 
   const products: ProductCardType[] = productsDocs.map(doc => ({
     id: doc._id.toString(),
@@ -48,10 +59,8 @@ export default async function SearchPage({
     compareAtPrice: doc.compareAtPrice,
     avgRating: doc.avgRating || 0,
     reviewCount: doc.reviewCount || 0,
-    categoryName: doc.categoryId?.name
+    categoryName: doc.categoryId ? categoryNameMap.get(doc.categoryId.toString()) : undefined
   }));
-
-  const categories = categoriesDocs.map(c => ({ id: c._id.toString(), name: c.name, slug: c.slug }));
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -69,7 +78,15 @@ export default async function SearchPage({
           <FilterSidebar categories={categories} />
         </aside>
         <div className="flex-1">
-          <ProductGrid products={products} emptyMessage={query ? "No products found matching your search." : "Type a query in the search bar above to find products."} />
+          <ProductGrid
+            products={products}
+            emptyTitle={query ? `No matches for "${query}"` : "Explore Kashmir Stag"}
+            emptyMessage={
+              query
+                ? "Try a shorter term or jump straight into one of our signature categories below."
+                : "Type a garment or craft name above, or pick a category below to start browsing."
+            }
+          />
         </div>
       </div>
     </div>

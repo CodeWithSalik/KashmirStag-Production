@@ -1,10 +1,12 @@
 import { Metadata } from 'next';
-import { APP_NAME } from '@/config/constants';
+import { APP_NAME, COD_FEE_PAISE, CURRENCY_SUBUNIT } from '@/config/constants';
+import { generateStaticPageSeo } from '@/config/seo';
 
-export const metadata: Metadata = {
-  title: `Shipping Information | ${APP_NAME}`,
-  description: 'Details about our shipping policies, delivery times, and coverage areas across India.',
-};
+export const metadata: Metadata = generateStaticPageSeo({
+  title: 'Shipping Information',
+  description: `Pan-India shipping policies, free express delivery on prepaid orders over ₹999, COD charges, and delivery timelines at ${APP_NAME}.`,
+  path: '/shipping-info',
+});
 
 export default function ShippingInfoPage() {
   return (
@@ -34,7 +36,7 @@ export default function ShippingInfoPage() {
             <li className="flex items-start gap-4">
               <div className="bg-white p-2 rounded-md shadow-sm shrink-0 border border-border mt-1">COD</div>
               <div>
-                <strong>Cash on Delivery (COD) Fee:</strong> An additional handling fee of ₹50 is charged for all Cash on Delivery orders, regardless of order value.
+                <strong>Cash on Delivery (COD) Fee:</strong> An additional handling fee of ₹{COD_FEE_PAISE / CURRENCY_SUBUNIT} is charged for all Cash on Delivery orders, regardless of order value.
               </div>
             </li>
           </ul>
@@ -53,7 +55,7 @@ export default function ShippingInfoPage() {
             <li><strong>Tier 2/3 Cities:</strong> 4-6 business days after dispatch.</li>
             <li><strong>Remote Locations:</strong> 6-8 business days after dispatch.</li>
           </ul>
-          <p className="mt-4 text-sm bg-blue-50 text-blue-800 p-4 rounded-md border border-blue-200">
+          <p className="mt-4 text-sm bg-brand-50 text-brand-800 p-4 rounded-md border border-brand-200">
             Please note that these are estimated delivery times. Occasional delays may occur due to high volume, bad weather conditions, or unforeseen logistical issues with our courier partners.
           </p>
         </section>

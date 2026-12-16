@@ -27,7 +27,7 @@ export function Dropdown({ trigger, items, align = 'right' }: DropdownProps) {
         setIsOpen(false);
       }
     };
-    
+
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
@@ -35,15 +35,20 @@ export function Dropdown({ trigger, items, align = 'right' }: DropdownProps) {
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
       setIsOpen(false);
-      // Return focus to trigger could go here
     }
   };
 
   return (
     <div className="relative inline-block text-left" ref={dropdownRef} onKeyDown={handleKeyDown}>
-      <div 
-        onClick={() => setIsOpen(!isOpen)} 
-        role="button" 
+      <div
+        onClick={() => setIsOpen((prev) => !prev)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setIsOpen((prev) => !prev);
+          }
+        }}
+        role="button"
         tabIndex={0}
         aria-haspopup="true"
         aria-expanded={isOpen}
@@ -55,7 +60,7 @@ export function Dropdown({ trigger, items, align = 'right' }: DropdownProps) {
         <div
           ref={menuRef}
           className={cn(
-            'absolute z-40 mt-2 w-56 rounded-md bg-surface shadow-elevated border border-border py-1 animate-fade-in focus:outline-none',
+            'absolute z-40 mt-2 w-56 rounded-lg bg-surface shadow-elevated border border-border p-1.5 animate-menu-pop focus:outline-none',
             align === 'right' ? 'right-0 origin-top-right' : 'left-0 origin-top-left'
           )}
           role="menu"
@@ -64,11 +69,12 @@ export function Dropdown({ trigger, items, align = 'right' }: DropdownProps) {
           {items.map((item, index) => (
             <button
               key={index}
+              type="button"
               className={cn(
-                'group flex w-full items-center px-4 py-2 text-sm text-left transition-colors',
-                item.variant === 'danger' 
-                  ? 'text-error hover:bg-red-50 hover:text-red-700' 
-                  : 'text-text hover:bg-surface-secondary hover:text-text'
+                'group flex w-full items-center px-3 py-2 text-sm text-left rounded-md transition-colors duration-75',
+                item.variant === 'danger'
+                  ? 'text-error hover:bg-crimson-50 hover:text-crimson-700 mt-1 pt-2 border-t border-border/60 rounded-t-none'
+                  : 'text-text hover:bg-surface-secondary hover:text-brand-700'
               )}
               role="menuitem"
               onClick={() => {
@@ -76,8 +82,8 @@ export function Dropdown({ trigger, items, align = 'right' }: DropdownProps) {
                 setIsOpen(false);
               }}
             >
-              {item.icon && <span className="mr-3 h-4 w-4">{item.icon}</span>}
-              {item.label}
+              {item.icon && <span className="mr-2.5 h-4 w-4 shrink-0">{item.icon}</span>}
+              <span className="whitespace-nowrap">{item.label}</span>
             </button>
           ))}
         </div>

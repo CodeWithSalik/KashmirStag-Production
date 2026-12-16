@@ -1,6 +1,7 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Select } from "@/components/ui/select";
+import { startNavigationProgress } from "@/lib/nav-progress";
 
 export function SortDropdown() {
   const router = useRouter();
@@ -10,6 +11,7 @@ export function SortDropdown() {
   const handleSortChange = (value: string) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("sort", value);
+    startNavigationProgress();
     router.push("?" + params.toString(), { scroll: false });
   };
 

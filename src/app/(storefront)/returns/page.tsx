@@ -1,10 +1,12 @@
 import { Metadata } from 'next';
 import { APP_NAME } from '@/config/constants';
+import { generateStaticPageSeo } from '@/config/seo';
 
-export const metadata: Metadata = {
-  title: `Return & Refund Policy | ${APP_NAME}`,
-  description: 'Learn about our 7-day return policy, how to initiate a return or exchange, and our refund process.',
-};
+export const metadata: Metadata = generateStaticPageSeo({
+  title: 'Return & Refund Policy',
+  description: `Learn about the ${APP_NAME} 7-day easy return & exchange policy and refund processing across India.`,
+  path: '/returns',
+});
 
 export default function ReturnsPage() {
   return (

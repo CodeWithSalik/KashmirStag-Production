@@ -1,59 +1,72 @@
-import { cache } from "react";
+import { Suspense } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductGrid } from "@/components/product/product-grid";
+import { CategoryTabPills } from "@/components/shared/category-tab-pills";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
-import { connectDB } from "@/lib/db";
-import Product from "@/models/Product";
-import Category from "@/models/Category";
-import { ProductCardType } from "@/components/product/product-card";
-import { generateCategorySeo } from "@/config/seo";
+import { getActiveCatalogSlugs, getCachedCategoryPageData } from "@/lib/catalog-cache";
+import { generateCategorySeo, resolveAbsoluteUrl } from "@/config/seo";
+import { APP_URL } from "@/config/constants";
 
-export const revalidate = 60;
+export const revalidate = 120;
 
-const getCategoryBySlug = cache(async (slug: string) => {
-  await connectDB();
-  return Category.findOne({ slug }).select("name slug description").lean() as Promise<any>;
-});
+export async function generateStaticParams() {
+  try {
+    const { categorySlugs } = await getActiveCatalogSlugs();
+    return categorySlugs.map((slug) => ({ slug }));
+  } catch {
+    return [];
+  }
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const category = await getCategoryBySlug(slug);
-  if (!category) return { title: "Category Not Found | KashmirStag" };
+  const data = await getCachedCategoryPageData(slug);
+  if (!data) return { title: "Category Not Found" };
   return generateCategorySeo({
-    name: category.name,
-    description: category.description,
-    slug: category.slug,
+    name: data.category.name,
+    description: data.category.description,
+    slug: data.category.slug,
+    image: data.category.image || data.products[0]?.image,
+    productCount: data.products.length,
+    seo: data.category.seo,
   });
 }
 
 export default async function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const category = await getCategoryBySlug(slug);
-  if (!category) notFound();
+  const data = await getCachedCategoryPageData(slug);
+  if (!data) notFound();
 
-  const productsDocs = (await Product.find({
-    $or: [{ categoryId: category._id }, { category: category._id }],
-    status: "active",
-  })
-    .select("title slug images basePrice compareAtPrice avgRating reviewCount")
-    .lean()) as any[];
+  const { category, allCategories, products } = data;
 
-  const products: ProductCardType[] = productsDocs.map((doc) => ({
-    id: doc._id.toString(),
-    title: doc.title,
-    slug: doc.slug,
-    image: doc.images?.[0] || "",
-    secondaryImage: doc.images?.[1],
-    basePrice: doc.basePrice,
-    compareAtPrice: doc.compareAtPrice,
-    avgRating: doc.avgRating || 0,
-    reviewCount: doc.reviewCount || 0,
-    categoryName: category.name,
-  }));
+  const categoryJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: category.name,
+    description: category.description || `Shop ${category.name} at Kashmir Stag`,
+    url: `${APP_URL}/category/${category.slug}`,
+    ...(category.image || products[0]?.image
+      ? { image: resolveAbsoluteUrl(category.image || products[0]?.image) }
+      : {}),
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: products.length,
+      itemListElement: products.map((p, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1,
+        url: `${APP_URL}/product/${p.slug}`,
+        name: p.title,
+      })),
+    },
+  };
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(categoryJsonLd) }}
+      />
       <Breadcrumb
         items={[
           { label: "Home", href: "/" },
@@ -63,9 +76,13 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         className="mb-6"
       />
 
+      <Suspense fallback={null}>
+        <CategoryTabPills categories={allCategories} activeSlug={category.slug} basePath="/category" />
+      </Suspense>
+
       <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2 text-text">{category.name}</h1>
-        {category.description && <p className="text-text-secondary">{category.description}</p>}
+        <h1 className="font-serif text-3xl font-bold mb-2 text-text">{category.name}</h1>
+        {category.description && <p className="text-text-secondary prose-readable">{category.description}</p>}
       </div>
 
       <ProductGrid products={products} />

@@ -6,6 +6,8 @@ import { formatPrice } from '@/lib/money';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useState } from 'react';
 import Image from 'next/image';
 import { ShoppingBag, Trash2, Plus, Minus, ShieldCheck, ArrowRight } from 'lucide-react';
@@ -18,49 +20,63 @@ export default function CartPage() {
 
   const handleApplyCoupon = async () => {
     setCouponError('');
+    const code = couponInput.trim().toUpperCase();
+    if (!code) {
+      setCouponError('Enter a coupon code, such as KASHMIR30');
+      return;
+    }
     try {
       const res = await fetch('/api/coupons/validate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: couponInput }),
+        body: JSON.stringify({ code }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
       if (!data.data.valid) throw new Error(data.data.error);
-      
+
       setDiscount(data.data.discount);
-      await applyCoupon(couponInput);
+      await applyCoupon(code);
     } catch (err: any) {
-      setCouponError(err.message || 'Invalid coupon');
+      setCouponError(err.message || 'Check the coupon spelling and minimum order value.');
     }
   };
 
   if (isLoading) {
     return (
-      <div className="container-page py-20 flex flex-col items-center justify-center min-h-[400px]">
-        <div className="w-8 h-8 border-2 border-brand-700 border-t-transparent rounded-full animate-spin mb-4" />
-        <p className="text-sm text-text-secondary">Loading your shopping cart...</p>
+      <div className="container-page py-10 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-4">
+          <Skeleton className="h-8 w-44" />
+          {[0, 1].map((i) => (
+            <Skeleton key={i} className="h-28 w-full rounded-xl" />
+          ))}
+        </div>
+        <Skeleton className="h-72 w-full rounded-xl" />
       </div>
     );
   }
 
   if (items.length === 0) {
     return (
-      <div className="container-page py-20">
-        <div className="max-w-md mx-auto text-center p-8 rounded-2xl bg-surface border border-border shadow-xs">
-          <div className="w-16 h-16 rounded-full bg-brand-50 border border-brand-200/70 flex items-center justify-center mx-auto mb-5 text-brand-700">
-            <ShoppingBag className="w-8 h-8" strokeWidth={1.5} />
-          </div>
-          <h1 className="text-2xl font-bold text-text mb-2">Your Cart is Empty</h1>
-          <p className="text-sm text-text-secondary mb-6 leading-relaxed">
-            Looks like you haven&apos;t added any authentic Kashmiri items yet. Explore our handcrafted collections today.
-          </p>
-          <Link href="/shop" className="inline-block w-full">
-            <Button className="w-full">
-              Explore Collections
-            </Button>
-          </Link>
-        </div>
+      <div className="container-page py-16 max-w-2xl mx-auto">
+        <EmptyState
+          icon={<ShoppingBag className="w-9 h-9 opacity-65 text-brand-700" strokeWidth={1.5} />}
+          title="Your Shopping Bag is Empty"
+          description="Looks like you haven't added any Kashmiri suits, shawls, or winter pieces yet. Start with one of our curated categories below."
+          suggestions={[
+            { label: 'Embroidered Suits', href: '/category/kashmiri-embroidered-suits' },
+            { label: 'Kani & Sozni Shawls', href: '/category/kashmiri-kani-sozni-shawls' },
+            { label: 'Pherans & Co-ord Sets', href: '/category/kashmiri-pherans-kurtis' },
+            { label: 'Stoles & Wraps', href: '/category/kashmiri-stoles-wraps' },
+          ]}
+          action={
+            <Link href="/shop">
+              <Button size="lg" magnetic>
+                Explore All Styles
+              </Button>
+            </Link>
+          }
+        />
       </div>
     );
   }
@@ -157,22 +173,28 @@ export default function CartPage() {
               </div>
               
               <div className="pt-2">
+                <label htmlFor="cart-coupon-input" className="block text-xs font-medium text-text-secondary mb-1.5">
+                  Promo Code <span className="code-token text-brand-700">(e.g. KASHMIR30)</span>
+                </label>
                 <div className="flex gap-2">
-                  <Input 
-                    placeholder="Discount code" 
-                    value={couponInput} 
-                    onChange={(e) => setCouponInput(e.target.value)} 
-                    className="text-xs"
+                  <Input
+                    id="cart-coupon-input"
+                    placeholder="Enter KASHMIR30"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    className="text-xs code-token uppercase"
                   />
-                  <Button variant="secondary" size="sm" onClick={handleApplyCoupon} className="whitespace-nowrap">
+                  <Button variant="secondary" size="sm" onClick={handleApplyCoupon} className="whitespace-nowrap h-11">
                     Apply
                   </Button>
                 </div>
                 {couponError && <p className="text-danger-600 text-xs mt-1.5">{couponError}</p>}
                 {discount > 0 && (
                   <div className="flex justify-between items-center text-emerald-700 bg-emerald-50 px-2.5 py-1.5 rounded-md text-xs mt-2 border border-emerald-200">
-                    <span className="font-medium">Discount applied ({couponCode})</span>
-                    <span className="font-bold">-{formatPrice(discount)}</span>
+                    <span className="font-medium">
+                      Discount applied (<span className="code-token">{couponCode}</span>)
+                    </span>
+                    <span className="font-bold tabular-nums">-{formatPrice(discount)}</span>
                   </div>
                 )}
               </div>

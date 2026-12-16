@@ -8,6 +8,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { formatPrice } from '@/lib/money';
 import { CheckCircle2, ShoppingBag, ArrowRight, Mail } from 'lucide-react';
+import { PurchaseTracker } from '@/components/analytics/purchase-tracker';
 import mongoose from 'mongoose';
 
 export const dynamic = 'force-dynamic';
@@ -31,6 +32,19 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-12">
+      <PurchaseTracker
+        orderId={order.orderId}
+        totalPaise={Number(order.pricing?.total || 0)}
+        shippingPaise={Number(order.pricing?.shippingFee || 0)}
+        coupon={order.discount?.couponCode || null}
+        items={(order.items || []).map((item: any) => ({
+          id: String(item.productId || item.variantId || item.sku || item.title),
+          title: item.title,
+          pricePaise: Number(item.unitPrice || 0),
+          quantity: Number(item.quantity || 1),
+          variant: item.variant,
+        }))}
+      />
       <div className="text-center space-y-4 mb-10">
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-100 text-green-600 mb-2">
           <CheckCircle2 className="w-10 h-10" />

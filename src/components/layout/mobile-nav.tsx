@@ -2,10 +2,12 @@
 
 import React, { useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { X, ArrowRight } from 'lucide-react';
 import { mainNavLinks } from '@/config/navigation';
 import { SessionUser } from '@/providers/auth-provider';
 import { BrandMark } from '@/components/ui/brand-mark';
+import { cn } from '@/lib/utils';
 
 interface MobileNavProps {
   isOpen: boolean;
@@ -15,6 +17,7 @@ interface MobileNavProps {
 }
 
 export function MobileNav({ isOpen, onClose, user, logout }: MobileNavProps) {
+  const pathname = usePathname();
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -43,7 +46,12 @@ export function MobileNav({ isOpen, onClose, user, logout }: MobileNavProps) {
       />
 
       {/* Drawer */}
-      <div className="fixed inset-y-0 left-0 z-[70] w-4/5 max-w-sm bg-surface shadow-card animate-in slide-in-from-left duration-300 flex flex-col">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Navigation menu"
+        className="fixed inset-y-0 left-0 z-[70] h-[100svh] w-4/5 max-w-sm bg-surface shadow-overlay animate-in slide-in-from-left duration-200 flex flex-col"
+      >
         <div className="flex items-center justify-between p-4 border-b border-border bg-surface">
           <BrandMark size="sm" />
           <button
@@ -56,19 +64,27 @@ export function MobileNav({ isOpen, onClose, user, logout }: MobileNavProps) {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto py-4">
-          <nav className="flex flex-col px-3 gap-1" aria-label="Mobile Navigation">
-            {mainNavLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={onClose}
-                className="flex items-center justify-between min-h-[44px] px-4 py-2.5 text-base font-medium text-text hover:bg-surface-secondary hover:text-brand-700 rounded-lg transition-colors"
-              >
-                <span>{link.label}</span>
-                <ArrowRight className="w-4 h-4 text-text-tertiary" strokeWidth={1.75} />
-              </Link>
-            ))}
+        <div className="flex-1 overflow-y-auto overscroll-y-contain py-4">
+          <nav className="flex flex-col px-4 gap-1" aria-label="Mobile Navigation">
+            {mainNavLinks.map((link) => {
+              const isActive = pathname === link.href || (link.href !== '/' && pathname.startsWith(link.href));
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={onClose}
+                  className={cn(
+                    'flex items-center justify-between min-h-[44px] -mx-2 px-3.5 py-2.5 text-base rounded-lg transition-colors',
+                    isActive
+                      ? 'bg-brand-50 text-brand-800 font-semibold'
+                      : 'font-medium text-text hover:bg-surface-secondary hover:text-brand-700'
+                  )}
+                >
+                  <span className="whitespace-nowrap">{link.label}</span>
+                  <ArrowRight className={cn('w-4 h-4', isActive ? 'text-brand-700' : 'text-text-tertiary')} strokeWidth={1.75} />
+                </Link>
+              );
+            })}
           </nav>
         </div>
 

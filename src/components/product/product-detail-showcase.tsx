@@ -1,10 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Truck, RotateCcw, ShieldCheck } from "lucide-react";
+import { trackViewItem } from "@/lib/analytics";
 import { ProductGallery } from "./product-gallery";
 import { StarRating } from "@/components/ui/star-rating";
 import { Price } from "@/components/ui/price";
+import { WishlistHeartButton } from "@/components/ui/wishlist-heart-button";
 import { AddToCartButton } from "@/app/(storefront)/product/[slug]/add-to-cart-button";
 
 interface ProductDetailShowcaseProps {
@@ -38,6 +40,19 @@ export function ProductDetailShowcase({
   const [selectedImage, setSelectedImage] = useState<string | null>(
     variants?.[0]?.image || galleryImages[0] || null
   );
+
+  useEffect(() => {
+    if (!product?._id) return;
+    trackViewItem({
+      id: product._id,
+      title: product.title,
+      pricePaise: variants?.[0]?.price ?? product.basePrice,
+      category: product.category?.name,
+      variant: variants?.[0]?.color || variants?.[0]?.size,
+    });
+    // Track initial item view once per product page load
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product._id]);
 
   const handleVariantChange = (variant: any) => {
     setSelectedVariant(variant);
@@ -73,14 +88,24 @@ export function ProductDetailShowcase({
 
       <div className="flex flex-col gap-6">
         <div>
-          {product.category?.name && (
-            <span className="inline-block text-xs font-semibold uppercase tracking-widest text-gold-600 mb-1.5">
-              {product.category.name}
-            </span>
-          )}
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-text mb-2.5 leading-tight">
-            {product.title}
-          </h1>
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              {product.category?.name && (
+                <span className="inline-block text-xs font-semibold uppercase tracking-widest text-brand-700 mb-1.5">
+                  {product.category.name}
+                </span>
+              )}
+              <h1 className="font-serif text-3xl sm:text-4xl font-bold text-text mb-2.5 leading-tight">
+                {product.title}
+              </h1>
+            </div>
+            <WishlistHeartButton
+              productId={product._id}
+              productTitle={product.title}
+              size="md"
+              className="shrink-0 mt-1"
+            />
+          </div>
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-1.5">
               <StarRating rating={product.avgRating || 0} size="sm" readonly />
@@ -94,11 +119,14 @@ export function ProductDetailShowcase({
         <div className="space-y-2">
           <Price amount={activePrice} compareAt={activeCompareAtPrice} size="lg" />
           <p className="text-xs font-medium text-brand-700 bg-brand-50 border border-brand-200/70 rounded-lg px-3 py-2 inline-flex items-center gap-1.5">
-            <span>Extra <strong className="text-crimson-600">30% OFF</strong> at checkout with code <strong className="font-mono">KASHMIR30</strong> (orders ₹999+)</span>
+            <span>
+              Extra <strong className="text-crimson-600">30% OFF</strong> at checkout with code{' '}
+              <strong className="code-token">KASHMIR30</strong> (orders ₹999+)
+            </span>
           </p>
         </div>
 
-        <div className="prose prose-sm text-text-secondary whitespace-pre-line">
+        <div className="text-sm text-text-secondary prose-readable whitespace-pre-line">
           {product.description}
         </div>
 

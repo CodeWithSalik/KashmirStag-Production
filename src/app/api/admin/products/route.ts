@@ -4,6 +4,7 @@ import { handleApiError, successResponse, paginatedResponse } from '@/lib/api-he
 import { requireAdmin } from '@/lib/auth';
 import { productService } from '@/services/product.service';
 import { createProductSchema } from '@/validations/product.schema';
+import { invalidateCatalogCache } from '@/lib/cache-invalidation';
 
 export async function GET(request: NextRequest) {
   try {
@@ -32,6 +33,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const data = createProductSchema.parse(body);
     const product = await productService.createProduct(data, user.id);
+    invalidateCatalogCache({ productSlug: product?.slug });
     return successResponse(product, 'Product created successfully', 201);
   } catch (error) {
     return handleApiError(error);

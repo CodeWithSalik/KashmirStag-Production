@@ -9,6 +9,7 @@ import { AppError } from '@/lib/errors';
 import { generateOrderId } from '@/lib/nanoid';
 import {
   COD_FEE_PAISE,
+  CURRENCY_SUBUNIT,
   FREE_SHIPPING_THRESHOLD_PAISE,
   STANDARD_SHIPPING_FEE_PAISE,
   PaymentGateway,
@@ -128,7 +129,7 @@ export async function processCheckout(userId: string | undefined, sessionId: str
       const initialStatus = paymentMethod === 'cod' ? 'confirmed' : 'pending';
       const initialComment =
         paymentMethod === 'cod'
-          ? 'Cash on Delivery (COD) order confirmed (+Rs. 49 COD handling fee)'
+          ? `Cash on Delivery (COD) order confirmed (+Rs. ${COD_FEE_PAISE / CURRENCY_SUBUNIT} COD handling fee)`
           : 'Order placed';
 
       const orderData: any = {

@@ -70,13 +70,59 @@
     @apply mx-auto w-full max-w-3xl px-4 sm:px-6;
   }
 
+  /* Eased multi-stop gradient scrim — prevents hard banding line on photo overlays */
   .hero-scrim {
     background: linear-gradient(
       to top,
-      rgba(15, 23, 20, 0.86),
-      rgba(15, 23, 20, 0.28) 58%,
-      rgba(15, 23, 20, 0.12)
+      rgba(11, 23, 19, 0.88) 0%,
+      rgba(11, 23, 19, 0.72) 18%,
+      rgba(11, 23, 19, 0.44) 38%,
+      rgba(11, 23, 19, 0.16) 62%,
+      rgba(11, 23, 19, 0.04) 84%,
+      rgba(11, 23, 19, 0) 100%
     );
+  }
+
+  /* Slashed tabular numerals for promo codes, SKUs, OTPs, and order IDs */
+  .code-token {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: slashed-zero tabular-nums;
+    letter-spacing: 0.03em;
+  }
+
+  /* Comfortable 45-75ch prose reading width */
+  .prose-readable {
+    max-width: 60ch;
+    line-height: 1.65;
+  }
+
+  /* Hanging quotation marks aligned outside text edge */
+  .hanging-quote {
+    text-indent: -0.42em;
+  }
+
+  /* Transform-only shimmer sweep (no background-position repaint) */
+  .skeleton-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .skeleton-shimmer::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(250, 248, 244, 0.62) 50%,
+      transparent 100%
+    );
+    animation: shimmerSweep 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  /* Smooth icon scale + blur crossfade helper */
+  .icon-morph {
+    transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease, filter 180ms ease;
   }
 
   .scrollbar-hide::-webkit-scrollbar {
@@ -85,5 +131,11 @@
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+}
+
+@keyframes shimmerSweep {
+  100% {
+    transform: translateX(100%);
   }
 }

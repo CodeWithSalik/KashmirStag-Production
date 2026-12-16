@@ -1,95 +1,47 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ShieldCheck, Truck, Sparkles, ArrowRight, Flame, Tag } from 'lucide-react';
-import { connectDB } from '@/lib/db';
-import Category from '@/models/Category';
-import Collection from '@/models/Collection';
-import Coupon from '@/models/Coupon';
-import Product from '@/models/Product';
-import { ProductCard, ProductCardType } from '@/components/product/product-card';
+import { ShieldCheck, Truck, Award, ArrowRight, Flame, Tag } from 'lucide-react';
+import { getCachedHomeData } from '@/lib/catalog-cache';
+import { ProductCard } from '@/components/product/product-card';
 import { formatPrice } from '@/lib/money';
+import { APP_URL } from '@/config/constants';
+import { CORE_SEO_KEYWORDS } from '@/config/seo';
 
-export const revalidate = 60;
+export const revalidate = 120;
 
 export const metadata: Metadata = {
-  title: 'Kashmir Stag — Rare as the Stag. Crafted to Stay.',
+  title: 'Kashmir Stag — Authentic Kashmiri Craftsmanship, Velvet Co-ord Sets & Heritage Shawls',
   description:
-    'Authentic Kashmiri craftsmanship — hand-finished velvet co-ord sets and winter knitwear at unmissable prices. Use KASHMIR30 for 30% OFF.',
+    'Shop authentic Kashmiri velvet co-ord sets, Aari & Tilla embroidered suits, Kani & Sozni shawls, pherans, and winter knitwear. Use KASHMIR30 for 30% OFF with Pan-India shipping.',
+  keywords: CORE_SEO_KEYWORDS,
   alternates: {
-    canonical: '/',
+    canonical: APP_URL,
   },
 };
 
 export default async function HomePage() {
-  await connectDB();
+  const {
+    categories,
+    featuredCollection,
+    activeCoupon,
+    featuredProducts,
+    totalActiveProducts,
+  } = await getCachedHomeData();
 
-  const [categoriesDocs, collectionsDocs, activeCoupon, productsDocs] = await Promise.all([
-    Category.find({ isActive: { $ne: false } })
-      .select('name slug description image sortOrder')
-      .sort({ sortOrder: 1 })
-      .lean(),
-    Collection.find({ isActive: true })
-      .select('name slug description image')
-      .sort({ createdAt: -1 })
-      .limit(2)
-      .lean(),
-    Coupon.findOne({ isActive: true, code: 'KASHMIR30' })
-      .select('code type value minOrderAmount')
-      .lean(),
-    Product.find({ status: 'active', isVisible: true })
-      .select('title slug images basePrice compareAtPrice avgRating reviewCount categoryId')
-      .sort({ totalSold: -1, createdAt: -1 })
-      .limit(8)
-      .populate('categoryId', 'name')
-      .lean(),
-  ]);
-
-  const categoryIds = categoriesDocs.map((c: any) => c._id);
-  const countAggregations = categoryIds.length
-    ? await Product.aggregate([
-        {
-          $match: {
-            status: 'active',
-            $or: [{ categoryId: { $in: categoryIds } }, { category: { $in: categoryIds } }],
-          },
-        },
-        {
-          $group: {
-            _id: { $ifNull: ['$categoryId', '$category'] },
-            count: { $sum: 1 },
-          },
-        },
-      ])
-    : [];
-
-  const countMap = new Map<string, number>(
-    countAggregations.map((item: any) => [item._id?.toString(), item.count])
-  );
-
-  const categories = categoriesDocs.map((cat: any) => ({
-    id: cat._id.toString(),
-    name: cat.name,
-    slug: cat.slug,
-    description: cat.description || '',
-    image: cat.image || '',
-    productCount: countMap.get(cat._id.toString()) || 0,
-  }));
-
-  const featuredProducts: ProductCardType[] = productsDocs.map((doc: any) => ({
-    id: doc._id.toString(),
-    title: doc.title,
-    slug: doc.slug,
-    image: doc.images?.[0] || '',
-    secondaryImage: doc.images?.[1],
-    basePrice: doc.basePrice,
-    compareAtPrice: doc.compareAtPrice,
-    avgRating: doc.avgRating || 0,
-    reviewCount: doc.reviewCount || 0,
-    categoryName: doc.categoryId?.name,
-  }));
-
-  const featuredCollection = collectionsDocs[0] as any;
+  const homeItemListJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'Kashmir Stag Featured Heritage Collection',
+    url: APP_URL,
+    numberOfItems: featuredProducts.length,
+    itemListElement: featuredProducts.map((p, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      url: `${APP_URL}/product/${p.slug}`,
+      name: p.title,
+    })),
+  };
   const heroImage =
     featuredCollection?.image ||
     featuredProducts[0]?.image ||
@@ -103,11 +55,13 @@ export default async function HomePage() {
   const bentoBoards = [
     {
       title: featuredCollection?.name || 'The Inaugural Winter Collection',
-      subtitle: '32 Small-Batch Heritage Pieces · Save 30% with KASHMIR30',
+      subtitle:
+        featuredCollection?.description ||
+        `${totalActiveProducts} Small-Batch Heritage Pieces · Save ${offerPercent}% with ${offerCode}`,
       tag: 'Signature Drop',
       href: featuredCollection ? `/collection/${featuredCollection.slug}` : '/shop',
       image: featuredCollection?.image || heroImage,
-      countLabel: `${featuredProducts.length > 0 ? '32 Styles Live' : 'New Drop'}`,
+      countLabel: `${totalActiveProducts > 0 ? `${totalActiveProducts} Styles Live` : 'New Drop'}`,
       featured: true,
     },
     ...(categories[0]
@@ -149,69 +103,77 @@ export default async function HomePage() {
 
   return (
     <div className="flex-1 bg-surface">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeItemListJsonLd) }}
+      />
       {/* 1. HIGH-IMPACT HERO BANNER */}
       <section className="relative bg-surface-inverse text-white overflow-hidden border-b border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
             {/* Hero Copy */}
             <div className="lg:col-span-6 space-y-5 order-2 lg:order-1">
-              <div className="inline-flex items-center gap-2 rounded-full border border-gold-500/40 bg-gold-500/10 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-gold-300">
-                <Sparkles className="w-3.5 h-3.5 text-gold-400" strokeWidth={1.75} />
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-surface-100">
+                <Award className="w-3.5 h-3.5 text-brand-300" strokeWidth={1.75} />
                 <span>Inaugural Kashmir Collection</span>
               </div>
 
               <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.4rem] font-bold tracking-tight leading-[1.1] text-white">
                 Rare as the Stag.{' '}
-                <span className="text-gold-300">Crafted to Stay.</span>
+                <span className="text-brand-200">Crafted to Stay.</span>
               </h1>
 
-              <p className="text-base sm:text-lg text-surface-200 leading-relaxed max-w-xl">
-                Authentic Kashmiri Craftsmanship &mdash; Now at Unmissable Prices. Plush velvet ensembles and small-batch winter knitwear designed in Srinagar.
+              <p className="text-base sm:text-lg text-surface-200 prose-readable">
+                Authentic Kashmiri craftsmanship in Kani weaves, Sozni &amp; Aari embroidery, velvet ensembles, and small-batch winter knitwear designed in Srinagar.
               </p>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
                 <Link
                   href="/shop"
-                  className="inline-flex items-center justify-center gap-2 min-h-[48px] px-7 py-3 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-sm sm:text-base font-semibold transition-all duration-200 border border-gold-500/40 shadow-elevated"
+                  className="inline-flex items-center justify-center gap-2 min-h-[48px] px-7 py-3 rounded-lg bg-brand-700 hover:bg-brand-600 text-white text-sm sm:text-base font-semibold whitespace-nowrap transition-all duration-150 active:scale-[0.98] border border-brand-500/40 shadow-brand-tint"
                 >
-                  <span>Explore the Collection</span>
-                  <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+                  <span>Explore Collection</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                 </Link>
                 <Link
                   href={featuredCollection ? `/collection/${featuredCollection.slug}` : '/categories'}
-                  className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-lg bg-white/10 hover:bg-white/15 text-gold-200 text-sm sm:text-base font-semibold border border-white/20 transition-colors"
+                  className="inline-flex items-center justify-center gap-2 min-h-[48px] px-6 py-3 rounded-lg bg-white/10 hover:bg-white/15 text-surface text-sm sm:text-base font-semibold whitespace-nowrap border border-white/20 transition-colors"
                 >
-                  <span>Claim {offerPercent}% Off ({offerCode})</span>
+                  <span>
+                    Save {offerPercent}% · Code <span className="code-token">{offerCode}</span>
+                  </span>
                 </Link>
               </div>
             </div>
 
-            {/* Priority Hero Visual with Protective Dark Scrim */}
+            {/* Priority Hero Visual with Mask Reveal & Eased Dark Scrim */}
             <div className="lg:col-span-6 order-1 lg:order-2">
               <Link
                 href={featuredCollection ? `/collection/${featuredCollection.slug}` : '/shop'}
-                className="group relative block aspect-[4/5] sm:aspect-[5/4] lg:aspect-[4/4.5] max-h-[540px] w-full overflow-hidden rounded-2xl border border-gold-500/30 shadow-overlay"
+                className="group relative block aspect-[4/5] sm:aspect-[5/4] lg:aspect-[4/4.5] max-h-[540px] w-full overflow-hidden rounded-2xl border border-white/15 shadow-overlay animate-mask-reveal"
               >
                 <Image
                   src={heroImage}
-                  alt="Kashmir Stag Inaugural Collection"
+                  alt="Kashmir Stag Heritage Collection"
                   fill
                   priority
                   sizes="(max-width: 1024px) 100vw, 50vw"
                   className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
                 />
                 <div className="hero-scrim absolute inset-0 z-10" />
-                <div className="absolute top-4 left-4 z-20 inline-flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm">
+                <div className="absolute top-4 left-4 z-20 inline-flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white shadow-crimson-tint">
                   <Flame className="w-3.5 h-3.5" strokeWidth={1.75} />
-                  <span>Flat {offerPercent}% Off &middot; Code {offerCode}</span>
+                  <span>
+                    Flat {offerPercent}% Off · <span className="code-token">{offerCode}</span>
+                  </span>
                 </div>
                 <div className="absolute bottom-5 left-5 right-5 z-20 flex items-end justify-between gap-4">
                   <div>
-                    <p className="text-[11px] uppercase tracking-widest font-semibold text-gold-300">
-                      Limited Inaugural Release
+                    <p className="text-[11px] uppercase tracking-widest font-semibold text-surface-200">
+                      Limited Small-Batch Release
                     </p>
                     <p className="font-serif text-xl sm:text-2xl font-bold text-white mt-0.5">
-                      Small-Batch Craft. Once It&rsquo;s Gone, It&rsquo;s Gone.
+                      Handcrafted Heirloom Pieces Ready to Ship
                     </p>
                   </div>
                   <span className="shrink-0 w-10 h-10 rounded-full bg-white/15 backdrop-blur-xs border border-white/25 flex items-center justify-center text-white group-hover:bg-brand-700 transition-colors">
@@ -229,7 +191,7 @@ export default async function HomePage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-6 text-center sm:text-left">
               {[
                 {
-                  icon: Sparkles,
+                  icon: Award,
                   text: 'Authentic Craftsmanship',
                   sub: 'Srinagar heritage finishing',
                 },
@@ -241,11 +203,11 @@ export default async function HomePage() {
                 {
                   icon: ShieldCheck,
                   text: 'Secure Checkout',
-                  sub: 'Encrypted Razorpay payments & GST invoice',
+                  sub: 'Razorpay UPI/Cards, COD & GST invoice',
                 },
               ].map(({ icon: Icon, text, sub }) => (
                 <div key={text} className="flex items-center justify-center sm:justify-start gap-2.5">
-                  <Icon className="w-4 h-4 text-gold-400 shrink-0" strokeWidth={1.75} />
+                  <Icon className="w-4 h-4 text-brand-300 shrink-0" strokeWidth={1.75} />
                   <p className="text-xs sm:text-sm text-surface-100">
                     <strong className="font-semibold text-white">{text}</strong>
                     <span className="text-surface-300 hidden md:inline"> &bull; {sub}</span>
@@ -262,11 +224,11 @@ export default async function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7 sm:mb-9">
             <div>
-              <span className="text-xs font-semibold uppercase tracking-widest text-gold-600">
+              <span className="text-xs font-semibold uppercase tracking-widest text-brand-700">
                 Timeless Heritage. Modern Presence.
               </span>
               <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-text mt-1">
-                Curated Collections &mdash; Handpicked to Turn Heads.
+                Curated Collections for Winter &amp; Occasions
               </h2>
             </div>
             <Link
@@ -278,8 +240,8 @@ export default async function HomePage() {
             </Link>
           </div>
 
-          {/* Mobile: Horizontal Snap-Scroll with peeking card | Tablet+: Asymmetrical Bento */}
-          <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 -mx-4 px-4 pb-2 scrollbar-hide sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-12 lg:gap-5">
+          {/* Mobile: Horizontal Snap-Scroll with rubber-band containment | Tablet+: Asymmetrical Bento */}
+          <div className="flex overflow-x-auto overscroll-x-contain snap-x snap-mandatory gap-4 -mx-4 px-4 pb-2 scrollbar-hide sm:mx-0 sm:px-0 sm:pb-0 sm:grid sm:grid-cols-2 lg:grid-cols-12 lg:gap-5">
             {bentoBoards.map((board, idx) => {
               const desktopSpanClass =
                 idx === 0
@@ -306,19 +268,19 @@ export default async function HomePage() {
                     className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04]"
                   />
                   <div className="hero-scrim absolute inset-0 z-10" />
-                  <div className="absolute top-4 left-4 z-20 inline-flex items-center gap-1.5 rounded-full bg-black/50 backdrop-blur-xs border border-gold-400/50 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold-200">
+                  <div className="absolute top-4 left-4 z-20 inline-flex items-center gap-1.5 rounded-full bg-surface-inverse/80 backdrop-blur-xs border border-white/20 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-surface">
                     <span>{board.tag}</span>
                     <span>&bull;</span>
                     <span>{board.countLabel}</span>
                   </div>
                   <div className="absolute bottom-0 left-0 right-0 z-20 p-5 sm:p-6">
-                    <h3 className="font-serif text-xl sm:text-2xl font-bold text-white group-hover:text-gold-200 transition-colors">
+                    <h3 className="font-serif text-xl sm:text-2xl font-bold text-white group-hover:text-brand-100 transition-colors">
                       {board.title}
                     </h3>
                     <p className="text-xs sm:text-sm text-surface-200 mt-1 line-clamp-2">
                       {board.subtitle}
                     </p>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-gold-300 mt-3 group-hover:translate-x-1 transition-transform">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white mt-3 group-hover:translate-x-1 transition-transform">
                       <span>Explore the Collection</span>
                       <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
                     </span>
@@ -333,7 +295,7 @@ export default async function HomePage() {
       {/* 3. LIVE OFFERS & DEAL ZONE */}
       <section className="py-10 sm:py-14 bg-surface-secondary border-y border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="rounded-2xl bg-surface-card border border-gold-400/50 p-6 sm:p-8 lg:p-10 shadow-card">
+          <div className="rounded-2xl bg-surface-card border border-border-strong p-6 sm:p-8 lg:p-10 shadow-card">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
               <div className="lg:col-span-5 space-y-4">
                 <span className="inline-flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-1 text-xs font-bold uppercase tracking-wider text-white">
@@ -341,28 +303,28 @@ export default async function HomePage() {
                   <span>Live Deal Zone &middot; Flat {offerPercent}% Off</span>
                 </span>
                 <h2 className="font-serif text-2xl sm:text-3xl font-bold text-text leading-tight">
-                  Luxury You Feel. Savings You Won&rsquo;t Believe.
+                  Flat {offerPercent}% Off Your Heritage Wardrobe
                 </h2>
-                <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
-                  Bundle &amp; Save &mdash; Why Settle for One Masterpiece? Apply coupon code{' '}
-                  <span className="font-mono font-bold text-brand-700 bg-brand-50 border border-brand-200 px-2 py-0.5 rounded">
+                <p className="text-sm sm:text-base text-text-secondary prose-readable">
+                  Apply code{' '}
+                  <span className="code-token font-bold text-brand-700 bg-brand-50 border border-brand-200 px-2 py-0.5 rounded">
                     {offerCode}
                   </span>{' '}
-                  at checkout on orders above ₹999 for an instant {offerPercent}% inauguration savings.
+                  at checkout on orders of ₹999 or more for instant savings and free express delivery across India.
                 </p>
                 <div className="pt-1 flex flex-wrap gap-3">
                   <Link
                     href="/shop"
-                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold transition-colors shadow-sm"
+                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-6 py-2.5 rounded-lg bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold whitespace-nowrap transition-colors shadow-brand-tint"
                   >
-                    <span>Unlock the Deal</span>
-                    <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+                    <span>Shop Offer</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
                   </Link>
                   <Link
-                    href="/category/velvet-coord-sets"
-                    className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg border border-border bg-surface-secondary hover:bg-surface-tertiary text-text text-sm font-semibold transition-colors"
+                    href="/category/kashmiri-embroidered-suits"
+                    className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-lg border border-border bg-surface-secondary hover:bg-surface-tertiary text-text text-sm font-semibold whitespace-nowrap transition-colors"
                   >
-                    Shop Velvet Sets
+                    Shop Suits
                   </Link>
                 </div>
               </div>
@@ -422,7 +384,7 @@ export default async function HomePage() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
               <div>
-                <span className="text-xs font-semibold uppercase tracking-widest text-gold-600">
+                <span className="text-xs font-semibold uppercase tracking-widest text-brand-700">
                   Most Coveted Designs
                 </span>
                 <h2 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-text mt-1">
@@ -447,26 +409,26 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 5. CLOSING URGENCY & HERITAGE STORY CTA */}
-      <section className="bg-brand-700 py-14 sm:py-20 text-center text-white border-t border-gold-500/30">
+      {/* 5. CLOSING HERITAGE STORY CTA */}
+      <section className="bg-surface-inverse py-14 sm:py-20 text-center text-white border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl mx-auto space-y-4">
-            <span className="inline-block text-[11px] font-semibold uppercase tracking-widest text-gold-300 bg-white/10 border border-gold-400/40 px-3 py-1 rounded-full">
-              Rooted in Srinagar &bull; Crafted for India
+            <span className="inline-block text-[11px] font-semibold uppercase tracking-widest text-brand-200 bg-white/10 border border-white/20 px-3 py-1 rounded-full">
+              Rooted in Srinagar &bull; Shipped Pan-India
             </span>
-            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-white">
-              Today&rsquo;s Steal. Tomorrow&rsquo;s Sold Out.
+            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-white hanging-quote">
+              &ldquo;Crafted in measured batches for enduring warmth.&rdquo;
             </h2>
-            <p className="text-sm sm:text-base text-surface-200 leading-relaxed">
-              Every Kashmir Stag design is produced in measured batches to preserve intricate craftsmanship. Reserve your size before the inaugural run closes.
+            <p className="text-sm sm:text-base text-surface-200 prose-readable mx-auto">
+              Every Kashmir Stag piece is inspected before dispatch and delivered with a GST tax invoice and 7-day easy returns.
             </p>
             <div className="pt-3">
               <Link
                 href="/shop"
-                className="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-lg bg-surface px-8 py-3.5 text-sm sm:text-base font-bold text-brand-800 transition-all hover:bg-gold-100 shadow-elevated"
+                className="inline-flex items-center justify-center gap-2 min-h-[48px] rounded-lg bg-surface hover:bg-surface-secondary px-8 py-3.5 text-sm sm:text-base font-bold text-brand-800 whitespace-nowrap transition-all shadow-elevated"
               >
-                <span>Claim the Offer</span>
-                <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+                <span>Browse All Styles</span>
+                <ArrowRight className="w-4 h-4 shrink-0" strokeWidth={1.75} />
               </Link>
             </div>
           </div>

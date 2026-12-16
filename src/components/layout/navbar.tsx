@@ -8,9 +8,11 @@ import { useAuth } from '@/providers/auth-provider';
 import { useCart } from '@/providers/cart-provider';
 import { Dropdown, DropdownItem } from '@/components/ui/dropdown';
 import { BrandMark } from '@/components/ui/brand-mark';
+import { SearchBar } from '@/components/shared/search-bar';
 import { mainNavLinks } from '@/config/navigation';
 import { MobileNav } from './mobile-nav';
 import { cn } from '@/lib/utils';
+import { startNavigationProgress } from '@/lib/nav-progress';
 
 export function Navbar() {
   const { user, logout, isLoading } = useAuth();
@@ -19,16 +21,21 @@ export function Navbar() {
   const pathname = usePathname();
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
+  const navigate = (href: string) => {
+    startNavigationProgress();
+    router.push(href);
+  };
+
   const getAccountItems = () => {
     if (user) {
       const items: DropdownItem[] = [
-        { label: 'My Account', onClick: () => router.push('/account') },
-        { label: 'Orders', onClick: () => router.push('/account/orders') },
-        { label: 'Wishlist', onClick: () => router.push('/wishlist') },
+        { label: 'My Account', onClick: () => navigate('/account') },
+        { label: 'Orders', onClick: () => navigate('/account/orders') },
+        { label: 'Wishlist', onClick: () => navigate('/wishlist') },
       ];
 
       if (user.role === 'admin' || user.role === 'manager') {
-        items.push({ label: 'Admin Panel', onClick: () => router.push('/admin') });
+        items.push({ label: 'Admin Panel', onClick: () => navigate('/admin') });
       }
 
       items.push({ label: 'Logout', onClick: () => logout(), variant: 'danger' as const });
@@ -36,8 +43,8 @@ export function Navbar() {
     }
 
     return [
-      { label: 'Sign In', onClick: () => router.push('/login') },
-      { label: 'Create Account', onClick: () => router.push('/signup') },
+      { label: 'Sign In', onClick: () => navigate('/login') },
+      { label: 'Create Account', onClick: () => navigate('/signup') },
     ];
   };
 
@@ -88,9 +95,12 @@ export function Navbar() {
 
           {/* Right Actions (44px min tap targets on mobile) */}
           <div className="flex items-center gap-1 sm:gap-2">
+            <div className="hidden md:flex items-center">
+              <SearchBar expandable />
+            </div>
             <Link
               href="/search"
-              className="w-11 h-11 flex items-center justify-center text-text-secondary hover:text-brand-700 hover:bg-surface-secondary rounded-lg transition-colors"
+              className="md:hidden w-11 h-11 flex items-center justify-center text-text-secondary hover:text-brand-700 hover:bg-surface-secondary rounded-lg transition-colors"
               aria-label="Search products"
             >
               <Search className="w-5 h-5" strokeWidth={1.75} />

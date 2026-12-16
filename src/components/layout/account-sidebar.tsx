@@ -29,20 +29,23 @@ export function AccountSidebar() {
       </div>
 
       <div className="hidden lg:flex flex-col gap-1">
-        {accountNavLinks.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className={cn(
-              "px-4 py-3 text-sm font-medium rounded-md transition-colors",
-              pathname === link.href 
-                ? "bg-brand-50 text-brand-700 border-l-4 border-brand-600 pl-3" 
-                : "text-text-secondary hover:bg-surface-secondary hover:text-text pl-4 border-l-4 border-transparent"
-            )}
-          >
-            {link.label}
-          </Link>
-        ))}
+        {accountNavLinks.map((link) => {
+          const isActive = pathname === link.href;
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={cn(
+                "-mx-2 px-4 py-2.5 text-sm rounded-lg transition-colors whitespace-nowrap",
+                isActive
+                  ? "bg-brand-50 text-brand-800 font-semibold border border-brand-200/70"
+                  : "font-medium text-text-secondary hover:bg-surface-secondary hover:text-text border border-transparent"
+              )}
+            >
+              {link.label}
+            </Link>
+          );
+        })}
       </div>
     </nav>
   );

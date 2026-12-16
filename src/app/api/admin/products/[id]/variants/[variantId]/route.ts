@@ -4,6 +4,7 @@ import { handleApiError, successResponse } from '@/lib/api-helpers';
 import { requireAdmin } from '@/lib/auth';
 import ProductVariant from '@/models/ProductVariant';
 import { updateVariantSchema } from '@/validations/product.schema';
+import { invalidateCatalogCache } from '@/lib/cache-invalidation';
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string; variantId: string }> }) {
   try {
@@ -16,6 +17,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     if (!variant) throw new Error('Variant not found');
     const { auditService } = await import('@/services/audit.service');
     await auditService.log(user.id, 'UPDATE_VARIANT', 'ProductVariant', variantId, data);
+    invalidateCatalogCache();
     return successResponse(variant, 'Variant updated successfully');
   } catch (error) {
     return handleApiError(error);
@@ -31,6 +33,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     if (!variant) throw new Error('Variant not found');
     const { auditService } = await import('@/services/audit.service');
     await auditService.log(user.id, 'DEACTIVATE_VARIANT', 'ProductVariant', variantId, { sku: variant.sku, productId: id });
+    invalidateCatalogCache();
     return successResponse(null, 'Variant deactivated successfully');
   } catch (error) {
     return handleApiError(error);

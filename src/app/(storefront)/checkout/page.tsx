@@ -3,13 +3,14 @@
 import { useCart } from '@/providers/cart-provider';
 import { useAuth } from '@/providers/auth-provider';
 import { formatPrice } from '@/lib/money';
+import { trackBeginCheckout } from '@/lib/analytics';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Script from 'next/script';
 import Image from 'next/image';
-import { ShieldCheck, Lock, AlertCircle, CheckCircle2, ChevronRight, Banknote, CreditCard } from 'lucide-react';
+import { ShieldCheck, Lock, AlertCircle, CheckCircle2, ChevronRight, Banknote, CreditCard, Check } from 'lucide-react';
 import {
   COD_FEE_PAISE,
   FREE_SHIPPING_THRESHOLD_PAISE,
@@ -40,6 +41,7 @@ export default function CheckoutPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [completedOrderId, setCompletedOrderId] = useState<string | null>(null);
   const isOrderCompletedRef = useRef(false);
+  const trackedCheckoutRef = useRef(false);
   const [error, setError] = useState('');
 
   const [savedAddresses, setSavedAddresses] = useState<any[]>([]);
@@ -134,6 +136,23 @@ export default function CheckoutPage() {
   }, [couponCode]);
 
   useEffect(() => {
+    if (!isLoading && items.length > 0 && !trackedCheckoutRef.current) {
+      trackedCheckoutRef.current = true;
+      trackBeginCheckout({
+        valuePaise: subtotal,
+        coupon: couponCode,
+        items: items.map((item: any) => ({
+          id: String(item.productId || item.variantId),
+          title: item.title || 'Kashmir Stag Item',
+          pricePaise: Number(item.price || item.unitPrice || 0),
+          quantity: Number(item.quantity || 1),
+          variant: item.variant || item.color || item.size,
+        })),
+      });
+    }
+  }, [isLoading, items, subtotal, couponCode]);
+
+  useEffect(() => {
     if (!isLoading && items.length === 0 && !isOrderCompletedRef.current && !completedOrderId) {
       router.replace('/cart');
     }
@@ -202,7 +221,7 @@ export default function CheckoutPage() {
       }
 
       if (typeof window !== 'undefined' && !(window as any).Razorpay) {
-        throw new Error('Payment gateway failed to initialize. You can use Cash on Delivery (+₹49) or disable ad-blockers.');
+        throw new Error(`Payment gateway failed to initialize. You can use Cash on Delivery (+${formatPrice(COD_FEE_PAISE)}) or disable ad-blockers.`);
       }
 
       const options = {
@@ -266,19 +285,72 @@ export default function CheckoutPage() {
     }
   };
 
+  const isEmailValid = user ? true : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const cleanedPhoneDigits = address.phone.replace(/\D/g, '').replace(/^(?:91|0)/, '');
+  const isPhoneValid = cleanedPhoneDigits.length === 10;
+  const isPincodeValid = /^\d{6}$/.test(address.pincode.replace(/\s+/g, ''));
+
+  const missingFields: string[] = [];
+  if (!user && !isEmailValid) missingFields.push('valid email address');
+  if (!address.name.trim()) missingFields.push('full name');
+  if (!isPhoneValid) missingFields.push('10-digit phone number');
+  if (!address.line1.trim()) missingFields.push('street address');
+  if (!address.city.trim()) missingFields.push('city');
+  if (!address.state.trim()) missingFields.push('state');
+  if (!isPincodeValid) missingFields.push('6-digit PIN code');
+
+  const isShippingComplete = missingFields.length === 0;
+  const currentStep = !isShippingComplete ? 1 : isProcessing ? 3 : 2;
+  const progressPct = currentStep === 1 ? 33 : currentStep === 2 ? 72 : 100;
+
   return (
     <div className="container-page py-8 lg:py-12">
       {paymentOptions.enableRazorpay && <Script src="https://checkout.razorpay.com/v1/checkout.js" />}
-      
-      <div className="flex items-center gap-2 text-xs text-text-secondary mb-6">
-        <span className="text-text-secondary">Cart</span>
-        <ChevronRight className="w-3.5 h-3.5 text-text-muted" />
-        <span className="text-brand-700 font-semibold">Shipping &amp; Payment</span>
-        <ChevronRight className="w-3.5 h-3.5 text-text-muted" />
-        <span className="text-text-muted">Confirmation</span>
+
+      {/* Multi-step checkout progress indicator */}
+      <div className="mb-6 bg-surface border border-border rounded-xl p-4 shadow-card">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-2.5">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-brand-700">Step {currentStep} of 3</span>
+            <span className="text-text-tertiary">&bull;</span>
+            <span className="font-medium text-text">
+              {currentStep === 1
+                ? 'Contact & Delivery Address'
+                : currentStep === 2
+                ? 'Choose Payment & Review'
+                : 'Completing Order'}
+            </span>
+          </div>
+          <div className="flex items-center gap-1.5 text-[11px] text-text-secondary">
+            <span className={isShippingComplete ? 'text-success font-semibold' : 'text-brand-700 font-semibold'}>
+              1. Address
+            </span>
+            <ChevronRight className="w-3 h-3 text-text-muted" />
+            <span className={currentStep >= 2 ? 'text-brand-700 font-semibold' : 'text-text-muted'}>
+              2. Payment
+            </span>
+            <ChevronRight className="w-3 h-3 text-text-muted" />
+            <span className={currentStep === 3 ? 'text-brand-700 font-semibold' : 'text-text-muted'}>
+              3. Confirm
+            </span>
+          </div>
+        </div>
+        <div
+          role="progressbar"
+          aria-valuenow={progressPct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Checkout completion progress"
+          className="h-1.5 w-full rounded-full bg-surface-secondary overflow-hidden"
+        >
+          <div
+            className="h-full rounded-full bg-brand-700 transition-all duration-300 ease-out"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
       </div>
 
-      <h1 className="text-2xl sm:text-3xl font-bold text-text mb-8">Secure Checkout</h1>
+      <h1 className="font-serif text-2xl sm:text-3xl font-bold text-text mb-8">Secure Checkout</h1>
       
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-7 bg-surface border border-border p-6 sm:p-7 rounded-xl shadow-xs">
@@ -339,12 +411,16 @@ export default function CheckoutPage() {
                           </span>
                         )}
                       </div>
-                      <input
-                        type="radio"
-                        checked={isSelected}
-                        onChange={() => handleSelectSavedAddress(addr)}
-                        className="text-brand-700 focus:ring-brand-600 cursor-pointer h-4 w-4"
-                      />
+                      <span
+                        className={`w-5 h-5 rounded-full border flex items-center justify-center transition-colors ${
+                          isSelected
+                            ? 'border-brand-700 bg-brand-700 text-white'
+                            : 'border-border-strong bg-surface'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {isSelected && <Check className="w-3 h-3" strokeWidth={2.5} />}
+                      </span>
                     </div>
                     <div className="text-xs text-text-secondary space-y-0.5 mt-1">
                       <p>{addr.line1} {addr.line2 ? `, ${addr.line2}` : ''}</p>
@@ -363,7 +439,13 @@ export default function CheckoutPage() {
                   label="Email Address"
                   placeholder="name@example.com"
                   autoComplete="email"
-                  hint="For order tracking and Email OTP login to view your orders anytime."
+                  isValid={Boolean(email.trim() && isEmailValid)}
+                  error={
+                    email.trim().length > 3 && !isEmailValid
+                      ? 'Enter a valid email address, like name@domain.com'
+                      : undefined
+                  }
+                  hint="For order updates and 6-digit Email OTP access to view your orders anytime."
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -373,6 +455,7 @@ export default function CheckoutPage() {
                 label="Full Name" 
                 placeholder="Recipient's full name" 
                 autoComplete="name"
+                isValid={address.name.trim().length >= 2}
                 required 
                 value={address.name} 
                 onChange={(e) => setAddress({ ...address, name: e.target.value })} 
@@ -383,6 +466,12 @@ export default function CheckoutPage() {
                 label="Phone Number" 
                 placeholder="10-digit mobile number" 
                 autoComplete="tel"
+                isValid={isPhoneValid}
+                error={
+                  address.phone.trim().length >= 6 && !isPhoneValid
+                    ? 'Enter a 10-digit Indian mobile number (e.g. 9876543210)'
+                    : undefined
+                }
                 hint="Required for courier delivery coordination"
                 required 
                 value={address.phone} 
@@ -425,8 +514,14 @@ export default function CheckoutPage() {
                 inputMode="numeric"
                 maxLength={6}
                 label="PIN Code" 
-                placeholder="6-digit postal code" 
+                placeholder="6-digit postal code (e.g. 190001)" 
                 autoComplete="postal-code"
+                isValid={isPincodeValid}
+                error={
+                  address.pincode.length > 0 && address.pincode.length < 6
+                    ? 'Enter all 6 digits of your delivery PIN code'
+                    : undefined
+                }
                 required 
                 value={address.pincode} 
                 onChange={(e) => setAddress({ ...address, pincode: e.target.value.replace(/\D/g, '').slice(0, 6) })} 
@@ -476,14 +571,24 @@ export default function CheckoutPage() {
                     setPaymentMethod('cod');
                     setError('');
                   }}
+                  aria-pressed={paymentMethod === 'cod'}
                   className={`text-left rounded-xl border p-3.5 transition-all flex items-start justify-between gap-3 min-h-[56px] ${
                     paymentMethod === 'cod'
-                      ? 'border-brand-700 bg-brand-50/60 ring-1 ring-brand-700/30'
+                      ? 'border-brand-700 bg-brand-50/70 ring-1 ring-brand-700/40'
                       : 'border-border bg-surface hover:border-border-strong'
                   }`}
                 >
                   <div className="flex items-start gap-2.5">
-                    <Banknote className="w-4 h-4 text-brand-700 mt-0.5 shrink-0" strokeWidth={1.75} />
+                    <span
+                      className={`w-5 h-5 mt-0.5 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                        paymentMethod === 'cod'
+                          ? 'border-brand-700 bg-brand-700 text-white'
+                          : 'border-border-strong bg-surface'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {paymentMethod === 'cod' && <Check className="w-3 h-3" strokeWidth={2.5} />}
+                    </span>
                     <div>
                       <p className="text-sm font-semibold text-text">Cash on Delivery (COD)</p>
                       <p className="text-xs text-text-secondary">
@@ -504,20 +609,30 @@ export default function CheckoutPage() {
                     setPaymentMethod('razorpay');
                     setError('');
                   }}
+                  aria-pressed={paymentMethod === 'razorpay'}
                   className={`text-left rounded-xl border p-3.5 transition-all flex items-start justify-between gap-3 min-h-[56px] ${
                     paymentMethod === 'razorpay'
-                      ? 'border-brand-700 bg-brand-50/60 ring-1 ring-brand-700/30'
+                      ? 'border-brand-700 bg-brand-50/70 ring-1 ring-brand-700/40'
                       : 'border-border bg-surface hover:border-border-strong'
                   }`}
                 >
                   <div className="flex items-start gap-2.5">
-                    <CreditCard className="w-4 h-4 text-brand-700 mt-0.5 shrink-0" strokeWidth={1.75} />
+                    <span
+                      className={`w-5 h-5 mt-0.5 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                        paymentMethod === 'razorpay'
+                          ? 'border-brand-700 bg-brand-700 text-white'
+                          : 'border-border-strong bg-surface'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {paymentMethod === 'razorpay' && <Check className="w-3 h-3" strokeWidth={2.5} />}
+                    </span>
                     <div>
                       <p className="text-sm font-semibold text-text">Pay Online (UPI / Cards / NetBanking)</p>
                       <p className="text-xs text-text-secondary">Powered by Razorpay &middot; Instant GST invoice</p>
                     </div>
                   </div>
-                  <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded shrink-0">
+                  <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded shrink-0 whitespace-nowrap">
                     No Fee
                   </span>
                 </button>
@@ -570,35 +685,36 @@ export default function CheckoutPage() {
                   }}
                   className="text-xs font-semibold text-brand-700 underline underline-offset-2"
                 >
-                  Switch to Cash on Delivery (+₹49) instead &rarr;
+                  Switch to Cash on Delivery (+{formatPrice(COD_FEE_PAISE)}) instead &rarr;
                 </button>
               )}
             </div>
           )}
 
-          <Button 
-            size="lg"
-            className="w-full mt-6 flex items-center justify-center gap-2" 
-            onClick={handlePayment} 
-            disabled={isProcessing || !address.name || !address.phone || !address.line1 || !address.city || !address.state || !address.pincode || (!user && !email)}
-          >
-            {paymentMethod === 'cod' ? <Banknote className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
-            <span>
-              {isProcessing
-                ? paymentMethod === 'cod'
-                  ? 'Confirming COD Order...'
-                  : 'Processing Secure Payment...'
-                : paymentMethod === 'cod'
-                ? `Place COD Order (${formatPrice(total)})`
-                : `Pay ${formatPrice(total)}`}
-            </span>
-          </Button>
+          <div className="sticky bottom-2 z-30 bg-surface/95 backdrop-blur-sm pt-2 sm:static sm:bg-transparent sm:backdrop-blur-none sm:pt-0">
+            <Button
+              size="lg"
+              magnetic
+              isLoading={isProcessing}
+              loadingLabel={paymentMethod === 'cod' ? 'Confirming COD Order...' : 'Opening Secure Payment...'}
+              className="w-full mt-4 sm:mt-6"
+              onClick={handlePayment}
+              disabled={!isShippingComplete}
+            >
+              {paymentMethod === 'cod' ? <Banknote className="w-4 h-4 shrink-0" /> : <Lock className="w-4 h-4 shrink-0" />}
+              <span>
+                {paymentMethod === 'cod'
+                  ? `Place COD Order (${formatPrice(total)})`
+                  : `Pay ${formatPrice(total)}`}
+              </span>
+            </Button>
 
-          {(!address.name || !address.phone || !address.line1 || !address.city || !address.state || !address.pincode || (!user && !email)) && (
-            <p className="text-[11px] text-text-secondary text-center mt-2">
-              Complete all required shipping fields to place your order.
-            </p>
-          )}
+            {missingFields.length > 0 && (
+              <p className="text-[11px] text-text-secondary text-center mt-2">
+                To continue, complete: <strong className="text-text font-medium">{missingFields.slice(0, 3).join(', ')}{missingFields.length > 3 ? ` +${missingFields.length - 3} more` : ''}</strong>.
+              </p>
+            )}
+          </div>
 
           <div className="mt-6 pt-5 border-t border-border space-y-2.5">
             <div className="flex items-center gap-2 text-xs text-text-secondary">
@@ -607,7 +723,7 @@ export default function CheckoutPage() {
             </div>
             <div className="flex items-center gap-2 text-xs text-text-secondary">
               <CheckCircle2 className="w-4 h-4 text-brand-700 flex-shrink-0" />
-              <span>Supports Cash on Delivery (+₹49), UPI, Cards &amp; NetBanking</span>
+              <span>Supports Cash on Delivery (+{formatPrice(COD_FEE_PAISE)}), UPI, Cards &amp; NetBanking</span>
             </div>
           </div>
         </div>

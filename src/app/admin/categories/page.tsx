@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { DataTable } from '@/components/admin/data-table';
 import { Button } from '@/components/ui/button';
+import { HoldConfirmButton } from '@/components/ui/hold-confirm-button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Modal } from '@/components/ui/modal';
@@ -385,7 +386,13 @@ export default function AdminCategoriesPage() {
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 pt-2">
+          <div className="flex items-center justify-between gap-3 pt-2 border-t border-border">
+            <HoldConfirmButton
+              onConfirm={handleDeleteCategory}
+              isLoading={deleteLoading}
+              label="Hold to Delete Category"
+              holdingLabel="Keep Holding to Delete..."
+            />
             <Button
               type="button"
               variant="outline"
@@ -394,15 +401,6 @@ export default function AdminCategoriesPage() {
               disabled={deleteLoading}
             >
               Cancel
-            </Button>
-            <Button
-              type="button"
-              variant="danger"
-              size="sm"
-              onClick={handleDeleteCategory}
-              disabled={deleteLoading}
-            >
-              {deleteLoading ? 'Checking dependencies & deleting...' : 'Confirm Delete'}
             </Button>
           </div>
         </div>

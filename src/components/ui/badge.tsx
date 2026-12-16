@@ -15,8 +15,8 @@ export function Badge({
 }: BadgeProps) {
   const variants = {
     default: 'bg-surface-secondary text-text-secondary border border-border',
-    success: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
-    warning: 'bg-gold-50 text-gold-700 border border-gold-200',
+    success: 'bg-brand-50 text-brand-800 border border-brand-200',
+    warning: 'bg-warning-light text-warning border border-warning/30',
     error: 'bg-crimson-600 text-white',
     info: 'bg-brand-50 text-brand-700 border border-brand-200',
     brand: 'bg-brand-700 text-white',

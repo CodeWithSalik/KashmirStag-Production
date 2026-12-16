@@ -1,72 +1,69 @@
-import { cache } from "react";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductGrid } from "@/components/product/product-grid";
 import { Breadcrumb } from "@/components/ui/breadcrumb";
-import { connectDB } from "@/lib/db";
-import Product from "@/models/Product";
-import Collection from "@/models/Collection";
-import { ProductCardType } from "@/components/product/product-card";
-import { APP_NAME, APP_URL } from "@/config/constants";
+import { getActiveCatalogSlugs, getCachedCollectionPageData } from "@/lib/catalog-cache";
+import { generateCollectionSeo, resolveAbsoluteUrl } from "@/config/seo";
+import { APP_URL } from "@/config/constants";
 
-export const revalidate = 60;
+export const revalidate = 120;
 
-const getCollectionBySlug = cache(async (slug: string) => {
-  await connectDB();
-  return Collection.findOne({ slug, isActive: true }).select("name slug description").lean() as Promise<any>;
-});
+export async function generateStaticParams() {
+  try {
+    const { collectionSlugs } = await getActiveCatalogSlugs();
+    return collectionSlugs.map((slug) => ({ slug }));
+  } catch {
+    return [];
+  }
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const collection = await getCollectionBySlug(slug);
-  if (!collection) return { title: `Collection Not Found | ${APP_NAME}` };
-  const desc = collection.description || `Browse the ${collection.name} collection at ${APP_NAME}.`;
-  return {
-    title: `${collection.name} | ${APP_NAME}`,
-    description: desc,
-    alternates: {
-      canonical: `${APP_URL}/collection/${collection.slug}`,
-    },
-    openGraph: {
-      type: "website",
-      title: `${collection.name} | ${APP_NAME}`,
-      description: desc,
-      url: `${APP_URL}/collection/${collection.slug}`,
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${collection.name} | ${APP_NAME}`,
-      description: desc,
-    },
-  };
+  const data = await getCachedCollectionPageData(slug);
+  if (!data) return { title: "Collection Not Found" };
+  return generateCollectionSeo({
+    name: data.collection.name,
+    description: data.collection.description,
+    slug: data.collection.slug,
+    image: data.collection.image || data.products[0]?.image,
+    seo: data.collection.seo,
+  });
 }
 
 export default async function CollectionPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const collection = await getCollectionBySlug(slug);
-  if (!collection) notFound();
+  const data = await getCachedCollectionPageData(slug);
+  if (!data) notFound();
 
-  const productsDocs = (await Product.find({
-    collectionIds: collection._id,
-    status: "active",
-  })
-    .select("title slug images basePrice compareAtPrice avgRating reviewCount")
-    .lean()) as any[];
+  const { collection, products } = data;
 
-  const products: ProductCardType[] = productsDocs.map((doc) => ({
-    id: doc._id.toString(),
-    title: doc.title,
-    slug: doc.slug,
-    image: doc.images?.[0] || "",
-    secondaryImage: doc.images?.[1],
-    basePrice: doc.basePrice,
-    compareAtPrice: doc.compareAtPrice,
-    avgRating: doc.avgRating || 0,
-    reviewCount: doc.reviewCount || 0,
-  }));
+  const collectionJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: collection.name,
+    description: collection.description || `Browse ${collection.name} at Kashmir Stag`,
+    url: `${APP_URL}/collection/${collection.slug}`,
+    ...(collection.image || products[0]?.image
+      ? { image: resolveAbsoluteUrl(collection.image || products[0]?.image) }
+      : {}),
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: products.length,
+      itemListElement: products.map((p, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1,
+        url: `${APP_URL}/product/${p.slug}`,
+        name: p.title,
+      })),
+    },
+  };
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionJsonLd) }}
+      />
       <Breadcrumb
         items={[
           { label: "Home", href: "/" },
@@ -77,8 +74,8 @@ export default async function CollectionPage({ params }: { params: Promise<{ slu
       />
 
       <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2 text-text">{collection.name}</h1>
-        {collection.description && <p className="text-text-secondary">{collection.description}</p>}
+        <h1 className="font-serif text-3xl font-bold mb-2 text-text">{collection.name}</h1>
+        {collection.description && <p className="text-text-secondary prose-readable">{collection.description}</p>}
       </div>
 
       <ProductGrid products={products} />

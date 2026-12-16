@@ -112,8 +112,13 @@ function LoginFormContent() {
         </p>
       </div>
 
-      {/* Mode Switcher */}
-      <div className="grid grid-cols-2 gap-1 p-1 mb-5 rounded-lg bg-surface-secondary border border-border">
+      {/* Sliding Mode Switcher */}
+      <div className="relative grid grid-cols-2 p-1 mb-5 rounded-lg bg-surface-secondary border border-border">
+        <span
+          aria-hidden="true"
+          className="absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-md bg-surface border border-border shadow-xs transition-transform duration-200 ease-out pointer-events-none"
+          style={{ transform: mode === 'otp' ? 'translate3d(100%, 0, 0)' : 'translate3d(0, 0, 0)' }}
+        />
         <button
           type="button"
           onClick={() => {
@@ -121,10 +126,8 @@ function LoginFormContent() {
             setError('');
             setInfoMessage('');
           }}
-          className={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-md transition-colors ${
-            mode === 'password'
-              ? 'bg-surface text-text shadow-xs border border-border'
-              : 'text-text-secondary hover:text-text'
+          className={`relative z-10 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-md transition-colors ${
+            mode === 'password' ? 'text-text' : 'text-text-secondary hover:text-text'
           }`}
         >
           <KeyRound className="w-3.5 h-3.5" />
@@ -137,10 +140,8 @@ function LoginFormContent() {
             setError('');
             setInfoMessage('');
           }}
-          className={`flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-md transition-colors ${
-            mode === 'otp'
-              ? 'bg-surface text-brand-700 shadow-xs border border-border'
-              : 'text-text-secondary hover:text-text'
+          className={`relative z-10 flex items-center justify-center gap-1.5 py-2 text-xs font-semibold rounded-md transition-colors ${
+            mode === 'otp' ? 'text-brand-700' : 'text-text-secondary hover:text-text'
           }`}
         >
           <Mail className="w-3.5 h-3.5" />
@@ -231,15 +232,22 @@ function LoginFormContent() {
             inputMode="numeric"
             maxLength={6}
             label="6-Digit Verification Code"
-            placeholder="123456"
+            placeholder="042918"
             autoComplete="one-time-code"
+            isValid={otp.length === 6}
             required
             value={otp}
             onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            className="[&_input]:code-token [&_input]:text-center [&_input]:text-base [&_input]:tracking-[0.35em]"
           />
-          <Button type="submit" disabled={loading || otp.length !== 6} className="w-full" size="lg">
-            {loading ? 'Verifying...' : 'Verify & Continue'}
+          <Button type="submit" isLoading={loading} loadingLabel="Verifying..." disabled={otp.length !== 6} className="w-full" size="lg">
+            Verify &amp; Continue
           </Button>
+          {otp.length !== 6 && (
+            <p className="text-[11px] text-text-secondary text-center">
+              Enter all 6 digits from your email to enable sign-in.
+            </p>
+          )}
           <div className="flex items-center justify-between text-xs text-text-secondary pt-1">
             <button
               type="button"

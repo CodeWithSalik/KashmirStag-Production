@@ -1,12 +1,14 @@
 import { Metadata } from 'next';
 import { ContactForm } from './contact-form';
 import { APP_NAME, BUSINESS_LEGAL_INFO } from '@/config/constants';
+import { generateStaticPageSeo } from '@/config/seo';
 import { MapPin, Mail, Clock } from 'lucide-react';
 
-export const metadata: Metadata = {
-  title: `Contact Us | ${APP_NAME}`,
-  description: 'Get in touch with KashmirStag customer support. We are here to help you with your orders and inquiries.',
-};
+export const metadata: Metadata = generateStaticPageSeo({
+  title: 'Contact Us',
+  description: `Get in touch with ${APP_NAME} customer support for order assistance, sizing queries, and heritage craftsmanship inquiries.`,
+  path: '/contact',
+});
 
 export default function ContactPage() {
   return (

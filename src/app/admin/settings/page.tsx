@@ -4,8 +4,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { ToggleSwitch } from '@/components/ui/toggle-switch';
 import { RefreshCw, Save, AlertTriangle, ShieldCheck, Truck, Bell, Store, CreditCard, Banknote } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { COD_FEE_PAISE, CURRENCY_SUBUNIT } from '@/config/constants';
 
 export default function AdminSettingsPage() {
   const { toast } = useToast();
@@ -167,8 +169,8 @@ export default function AdminSettingsPage() {
             <h2 className="text-lg font-semibold text-text">Payment Methods &amp; Gateways</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <label
-              className={`flex items-start justify-between gap-4 p-4 rounded-xl border cursor-pointer transition-colors ${
+            <div
+              className={`flex items-start justify-between gap-4 p-4 rounded-xl border transition-colors ${
                 form.enableRazorpay
                   ? 'border-brand-700/50 bg-brand-50/40'
                   : 'border-border bg-surface-secondary/60'
@@ -194,17 +196,15 @@ export default function AdminSettingsPage() {
                   </p>
                 </div>
               </div>
-              <input
-                type="checkbox"
+              <ToggleSwitch
                 checked={form.enableRazorpay}
-                onChange={(e) => handleChange('enableRazorpay', e.target.checked)}
-                className="rounded border-border text-brand-700 focus:ring-brand-700 w-5 h-5 mt-0.5 shrink-0 cursor-pointer"
-                aria-label="Enable Razorpay Online Payments"
+                onChange={(val) => handleChange('enableRazorpay', val)}
+                ariaLabel="Enable Razorpay Online Payments"
               />
-            </label>
+            </div>
 
-            <label
-              className={`flex items-start justify-between gap-4 p-4 rounded-xl border cursor-pointer transition-colors ${
+            <div
+              className={`flex items-start justify-between gap-4 p-4 rounded-xl border transition-colors ${
                 form.enableCod
                   ? 'border-brand-700/50 bg-brand-50/40'
                   : 'border-border bg-surface-secondary/60'
@@ -226,18 +226,16 @@ export default function AdminSettingsPage() {
                     </span>
                   </div>
                   <p className="text-xs text-text-secondary mt-1 leading-relaxed">
-                    Allow shoppers to pay cash/UPI at delivery (+₹49 COD handling fee added automatically).
+                    Allow shoppers to pay cash/UPI at delivery (+₹{COD_FEE_PAISE / CURRENCY_SUBUNIT} COD handling fee added automatically).
                   </p>
                 </div>
               </div>
-              <input
-                type="checkbox"
+              <ToggleSwitch
                 checked={form.enableCod}
-                onChange={(e) => handleChange('enableCod', e.target.checked)}
-                className="rounded border-border text-brand-700 focus:ring-brand-700 w-5 h-5 mt-0.5 shrink-0 cursor-pointer"
-                aria-label="Enable Cash on Delivery"
+                onChange={(val) => handleChange('enableCod', val)}
+                ariaLabel="Enable Cash on Delivery"
               />
-            </label>
+            </div>
           </div>
           <p className="text-[11px] text-text-tertiary">
             Toggle either gateway live immediately—changes take effect on checkout as soon as you click <strong>Save Changes</strong>.
@@ -281,15 +279,14 @@ export default function AdminSettingsPage() {
               <Bell className="w-5 h-5 text-brand-600" />
               <h2 className="text-lg font-semibold text-text">Storefront Announcement Bar</h2>
             </div>
-            <label className="flex items-center gap-2 cursor-pointer text-xs font-medium">
-              <input
-                type="checkbox"
+            <div className="flex items-center gap-2.5 text-xs font-medium">
+              <span className="text-text-secondary">Banner Active</span>
+              <ToggleSwitch
                 checked={form.announcementBarActive}
-                onChange={(e) => handleChange('announcementBarActive', e.target.checked)}
-                className="rounded border-border text-brand-600 focus:ring-brand-500 w-4 h-4"
+                onChange={(val) => handleChange('announcementBarActive', val)}
+                ariaLabel="Enable Storefront Announcement Banner"
               />
-              Enable Banner
-            </label>
+            </div>
           </div>
           <div>
             <label className="block text-xs font-medium text-text-secondary mb-1">Banner Text</label>
@@ -308,15 +305,15 @@ export default function AdminSettingsPage() {
               <AlertTriangle className="w-5 h-5 text-amber-500" />
               <h2 className="text-lg font-semibold text-text">Store Maintenance Mode</h2>
             </div>
-            <label className="flex items-center gap-2 cursor-pointer text-xs font-medium text-amber-600">
-              <input
-                type="checkbox"
+            <div className="flex items-center gap-2.5 text-xs font-medium text-amber-700">
+              <span>{form.maintenanceMode ? 'Maintenance Active' : 'Store Live'}</span>
+              <ToggleSwitch
                 checked={form.maintenanceMode}
-                onChange={(e) => handleChange('maintenanceMode', e.target.checked)}
-                className="rounded border-border text-amber-600 focus:ring-amber-500 w-4 h-4"
+                onChange={(val) => handleChange('maintenanceMode', val)}
+                ariaLabel="Enable Store Maintenance Mode"
+                tone="warning"
               />
-              Enable Maintenance Mode
-            </label>
+            </div>
           </div>
           <p className="text-xs text-text-secondary leading-relaxed">
             When enabled, visitors will see a graceful maintenance page informing them of scheduled updates.

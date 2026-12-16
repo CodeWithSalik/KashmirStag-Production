@@ -4,6 +4,7 @@ import { handleApiError, successResponse } from '@/lib/api-helpers';
 import { requireAdmin } from '@/lib/auth';
 import ProductVariant from '@/models/ProductVariant';
 import { createVariantSchema } from '@/validations/product.schema';
+import { invalidateCatalogCache } from '@/lib/cache-invalidation';
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -46,6 +47,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       price: data.price,
     });
 
+    invalidateCatalogCache();
     return successResponse(variant, 'Variant created successfully', 201);
   } catch (error) {
     return handleApiError(error);

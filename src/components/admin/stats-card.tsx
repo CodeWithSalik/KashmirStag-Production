@@ -39,7 +39,7 @@ export function StatsCard({
           <div
             className={cn(
               "flex items-center text-xs font-medium",
-              isPositive ? "text-green-600" : isNegative ? "text-red-600" : "text-text-secondary"
+              isPositive ? "text-brand-700" : isNegative ? "text-crimson-600" : "text-text-secondary"
             )}
           >
             {isPositive ? <TrendingUp className="h-3 w-3 mr-1" /> : isNegative ? <TrendingDown className="h-3 w-3 mr-1" /> : null}

@@ -58,11 +58,13 @@ const productSchema = new Schema<IProduct>(
   { timestamps: true }
 );
 
-productSchema.index({ categoryId: 1 });
-productSchema.index({ status: 1, isVisible: 1 });
+productSchema.index({ categoryId: 1, status: 1, isVisible: 1 });
+productSchema.index({ collectionIds: 1, status: 1 });
+productSchema.index({ status: 1, isVisible: 1, createdAt: -1 });
+productSchema.index({ status: 1, isVisible: 1, totalSold: -1, createdAt: -1 });
 productSchema.index({ tags: 1 });
 productSchema.index({ basePrice: 1 });
-productSchema.index({ createdAt: -1 });
+productSchema.index({ avgRating: -1 });
 productSchema.index({ title: 'text', description: 'text', tags: 'text' });
 
 export default (mongoose.models.Product as mongoose.Model<IProduct>) || mongoose.model<IProduct>('Product', productSchema);

@@ -1,12 +1,17 @@
 import { Suspense } from 'react';
 import type { Metadata, Viewport } from 'next';
+import Script from 'next/script';
 import { Playfair_Display, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/providers/auth-provider';
 import { CartProvider } from '@/providers/cart-provider';
 import { ToastProvider } from '@/providers/toast-provider';
 import { NavigationProgress } from '@/components/layout/navigation-progress';
-import { APP_NAME, APP_DESCRIPTION, APP_URL } from '@/config/constants';
+import { ScrollRestorer } from '@/components/layout/scroll-restorer';
+import { GoogleAnalytics } from '@/components/analytics/google-analytics';
+import { GOOGLE_SITE_VERIFICATION, GTM_CONTAINER_ID } from '@/lib/analytics';
+import { APP_NAME, APP_DESCRIPTION, APP_URL, BUSINESS_LEGAL_INFO } from '@/config/constants';
+import { CORE_SEO_KEYWORDS } from '@/config/seo';
 import { developerConfig } from '@/config/navigation';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
@@ -31,12 +36,23 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: `${APP_NAME} — Rare as the Stag. Crafted to Stay.`,
+    default: `${APP_NAME} — Authentic Kashmiri Craftsmanship & Heritage Apparel`,
     template: `%s | ${APP_NAME}`,
   },
   description: APP_DESCRIPTION,
+  keywords: CORE_SEO_KEYWORDS,
+  authors: [{ name: developerConfig.name, url: 'https://salikpirzada.dev' }],
+  creator: `${developerConfig.name} (${developerConfig.brand})`,
+  publisher: APP_NAME,
+  category: 'Apparel & Fashion',
   metadataBase: new URL(APP_URL),
+  alternates: {
+    canonical: APP_URL,
+  },
   manifest: '/site.webmanifest',
+  ...(GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: GOOGLE_SITE_VERIFICATION } }
+    : {}),
   openGraph: {
     type: 'website',
     locale: 'en_IN',
@@ -83,23 +99,52 @@ const organizationAndWebsiteJsonLd = {
       '@type': 'Organization',
       '@id': `${APP_URL}/#organization`,
       name: APP_NAME,
+      alternateName: 'KashmirStag',
       url: APP_URL,
       logo: `${APP_URL}/logo.png`,
+      image: `${APP_URL}/home.png`,
       description: APP_DESCRIPTION,
-      sameAs: [developerConfig.github, developerConfig.instagram],
+      taxID: BUSINESS_LEGAL_INFO.gstin,
+      founder: {
+        '@type': 'Person',
+        name: BUSINESS_LEGAL_INFO.legalName,
+        url: 'https://salikpirzada.dev',
+      },
+      address: {
+        '@type': 'PostalAddress',
+        streetAddress: BUSINESS_LEGAL_INFO.addressLine1,
+        addressLocality: 'Kupwara',
+        addressRegion: BUSINESS_LEGAL_INFO.stateName,
+        postalCode: '193224',
+        addressCountry: 'IN',
+      },
+      sameAs: [developerConfig.github, developerConfig.instagram, 'https://salikpirzada.dev'],
       contactPoint: {
         '@type': 'ContactPoint',
-        email: 'pirzadasalik116@gmail.com',
+        email: BUSINESS_LEGAL_INFO.email,
+        telephone: BUSINESS_LEGAL_INFO.phone,
         contactType: 'customer service',
         areaServed: 'IN',
         availableLanguage: ['en', 'hi'],
       },
     },
     {
+      '@type': 'OnlineStore',
+      '@id': `${APP_URL}/#store`,
+      name: APP_NAME,
+      url: APP_URL,
+      image: `${APP_URL}/home.png`,
+      priceRange: '₹₹',
+      currenciesAccepted: 'INR',
+      paymentAccepted: 'Razorpay, UPI, Credit Card, Debit Card, Net Banking, Cash on Delivery',
+      parentOrganization: { '@id': `${APP_URL}/#organization` },
+    },
+    {
       '@type': 'WebSite',
       '@id': `${APP_URL}/#website`,
       url: APP_URL,
       name: APP_NAME,
+      alternateName: 'KashmirStag',
       publisher: {
         '@id': `${APP_URL}/#organization`,
       },
@@ -122,17 +167,21 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${plusJakarta.variable} ${playfair.variable}`} suppressHydrationWarning>
-      <head>
-        <script
-          async
-          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3631011011308556"
-          crossOrigin="anonymous"
-        />
-      </head>
       <body
-        className={`${plusJakarta.className} min-h-screen flex flex-col bg-surface text-text font-sans overflow-x-hidden`}
+        className={`${plusJakarta.className} min-h-[100svh] flex flex-col bg-surface text-text font-sans overflow-x-hidden`}
         suppressHydrationWarning
       >
+        {/^[A-Za-z0-9-]+$/.test(GTM_CONTAINER_ID) && (
+          <noscript>
+            <iframe
+              title="Google Tag Manager"
+              src={`https://www.googletagmanager.com/ns.html?id=${GTM_CONTAINER_ID}`}
+              height="0"
+              width="0"
+              style={{ display: 'none', visibility: 'hidden' }}
+            />
+          </noscript>
+        )}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationAndWebsiteJsonLd) }}
@@ -141,12 +190,21 @@ export default function RootLayout({
           <CartProvider>
             <ToastProvider>
               <Suspense fallback={null}>
+                <GoogleAnalytics />
                 <NavigationProgress />
+                <ScrollRestorer />
               </Suspense>
               {children}
             </ToastProvider>
           </CartProvider>
         </AuthProvider>
+        <Script
+          id="google-adsense"
+          async
+          strategy="lazyOnload"
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3631011011308556"
+          crossOrigin="anonymous"
+        />
         <SpeedInsights />
         <Analytics />
       </body>

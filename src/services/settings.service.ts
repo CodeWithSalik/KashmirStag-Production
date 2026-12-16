@@ -6,7 +6,7 @@ export const DEFAULT_STORE_SETTINGS: Record<string, any> = {
   supportPhone: '+91 9906000000',
   freeShippingThreshold: 999,
   standardShippingRate: 49,
-  codFee: 49,
+  codFee: 99,
   enableRazorpay: true,
   enableCod: true,
   maintenanceMode: false,

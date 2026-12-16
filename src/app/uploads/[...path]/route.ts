@@ -62,18 +62,34 @@ export async function GET(
 
     // Query MongoDB Atlas (single source of truth for uploaded images)
     await connectDB();
-    const imageDoc = await UploadedImage.findOne({ pathname }).lean();
+    const imageDoc = await UploadedImage.findOne({ pathname })
+      .select('data contentType updatedAt')
+      .lean();
 
     const imageBytes = extractImageBytes(imageDoc?.data);
     if (!imageDoc || !imageBytes) {
       return new NextResponse('Image Not Found', { status: 404 });
     }
 
+    const updatedMs = imageDoc.updatedAt ? new Date(imageDoc.updatedAt).getTime() : 0;
+    const etag = `"${safeRelativePath}-${imageBytes.byteLength}-${updatedMs}"`;
+    const ifNoneMatch = request.headers.get('if-none-match');
+    if (ifNoneMatch === etag) {
+      return new NextResponse(null, {
+        status: 304,
+        headers: {
+          ETag: etag,
+          'Cache-Control': 'public, max-age=31536000, stale-while-revalidate=86400, immutable',
+        },
+      });
+    }
+
     return new Response(new Uint8Array(imageBytes), {
       headers: {
         'Content-Type': imageDoc.contentType || 'image/jpeg',
         'Content-Length': String(imageBytes.byteLength),
-        'Cache-Control': 'public, max-age=31536000, immutable',
+        ETag: etag,
+        'Cache-Control': 'public, max-age=31536000, stale-while-revalidate=86400, immutable',
       },
     });
   } catch (error) {

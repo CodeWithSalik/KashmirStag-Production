@@ -23,7 +23,7 @@ export function Skeleton({
   return (
     <div
       className={cn(
-        'animate-pulse bg-surface-tertiary',
+        'skeleton-shimmer bg-surface-tertiary',
         styles[variant],
         className
       )}

@@ -6,10 +6,24 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: '/',
-        disallow: ['/admin/', '/account/', '/api/', '/checkout'],
+        allow: ['/', '/uploads/'],
+        disallow: [
+          '/admin/',
+          '/account/',
+          '/api/',
+          '/checkout',
+          '/cart',
+          '/wishlist',
+          '/login',
+          '/signup',
+          '/forgot-password',
+          '/reset-password',
+          '/set-password',
+          '/order-confirmation/',
+        ],
       },
     ],
     sitemap: `${APP_URL}/sitemap.xml`,
+    host: APP_URL,
   };
 }

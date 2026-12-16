@@ -23,21 +23,20 @@ function getStatusBadgeClass(status: string) {
   switch (status) {
     case 'confirmed':
     case 'delivered':
-      return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+      return 'bg-brand-50 text-brand-800 border-brand-200';
     case 'shipped':
     case 'out_for_delivery':
-      return 'bg-blue-50 text-blue-800 border-blue-200';
     case 'processing':
     case 'packed':
-      return 'bg-purple-50 text-purple-800 border-purple-200';
+      return 'bg-surface-secondary text-text border-border-strong';
     case 'cancelled':
     case 'refunded':
-      return 'bg-rose-50 text-rose-800 border-rose-200';
+      return 'bg-crimson-50 text-crimson-700 border-crimson-100';
     case 'return_requested':
     case 'returned':
     case 'pending':
     default:
-      return 'bg-amber-50 text-amber-800 border-amber-200';
+      return 'bg-warning-light text-warning border-warning/30';
   }
 }
 

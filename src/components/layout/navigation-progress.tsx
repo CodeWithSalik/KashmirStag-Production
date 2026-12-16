@@ -1,56 +1,66 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { NAV_PROGRESS_EVENT } from "@/lib/nav-progress";
 
 export function NavigationProgress() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [visible, setVisible] = useState(false);
   const [progress, setProgress] = useState(0);
+
+  const visibleRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const failSafeRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hideRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const currentUrlRef = useRef("");
 
-  const clearTimers = () => {
+  const clearTimers = useCallback(() => {
     if (timerRef.current) clearInterval(timerRef.current);
     if (failSafeRef.current) clearTimeout(failSafeRef.current);
     if (hideRef.current) clearTimeout(hideRef.current);
-  };
+    timerRef.current = null;
+    failSafeRef.current = null;
+    hideRef.current = null;
+  }, []);
 
-  const finishProgress = () => {
+  const finishProgress = useCallback(() => {
     clearTimers();
+    if (!visibleRef.current) return;
     setProgress(100);
     hideRef.current = setTimeout(() => {
+      visibleRef.current = false;
       setVisible(false);
       setProgress(0);
-    }, 180);
-  };
+    }, 220);
+  }, [clearTimers]);
 
-  const startProgress = () => {
+  const startProgress = useCallback(() => {
     clearTimers();
+    visibleRef.current = true;
     setVisible(true);
-    setProgress(18);
+    setProgress(14);
     timerRef.current = setInterval(() => {
       setProgress((prev) => {
-        if (prev >= 88) return prev;
-        return Math.min(88, prev + Math.max(2, (90 - prev) * 0.14));
+        if (prev >= 90) return prev;
+        return Math.min(90, prev + Math.max(1.8, (92 - prev) * 0.14));
       });
-    }, 140);
+    }, 120);
     failSafeRef.current = setTimeout(() => {
       finishProgress();
-    }, 10000);
-  };
+    }, 12000);
+  }, [clearTimers, finishProgress]);
 
-  // Complete progress bar when route/searchParams finish updating
+  // Update tracked URL and finish progress whenever pathname or searchParams settle
   useEffect(() => {
-    if (visible) {
+    const search = searchParams?.toString() || "";
+    currentUrlRef.current = `${pathname}${search ? `?${search}` : ""}`;
+    if (visibleRef.current) {
       finishProgress();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname, searchParams]);
+  }, [pathname, searchParams, finishProgress]);
 
-  // Listen to internal anchor clicks for instant visual feedback before RSC fetch completes
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
@@ -76,23 +86,67 @@ export function NavigationProgress() {
       }
     };
 
+    const handleCustomEvent = (e: Event) => {
+      const custom = e as CustomEvent<{ type?: string }>;
+      if (custom.detail?.type === "stop") {
+        finishProgress();
+      } else {
+        startProgress();
+      }
+    };
+
+    const handlePopState = () => {
+      startProgress();
+    };
+
+    // Safely observe programmatic router.push navigations that don't click an <a>
+    const origPushState = window.history.pushState.bind(window.history);
+    window.history.pushState = function (
+      data: unknown,
+      unused: string,
+      url?: string | URL | null
+    ) {
+      if (url) {
+        try {
+          const nextUrl = new URL(url.toString(), window.location.origin);
+          const nextFull = `${nextUrl.pathname}${nextUrl.search}`;
+          if (nextUrl.origin === window.location.origin && nextFull !== currentUrlRef.current && !visibleRef.current) {
+            startProgress();
+          }
+        } catch {
+          // Ignore malformed history URL
+        }
+      }
+      return origPushState(data, unused, url);
+    };
+
     document.addEventListener("click", handleClick, true);
+    window.addEventListener("popstate", handlePopState);
+    window.addEventListener(NAV_PROGRESS_EVENT, handleCustomEvent);
+
     return () => {
       document.removeEventListener("click", handleClick, true);
+      window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener(NAV_PROGRESS_EVENT, handleCustomEvent);
+      window.history.pushState = origPushState;
       clearTimers();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  if (!visible) return null;
+  }, [startProgress, finishProgress, clearTimers]);
 
   return (
     <div
-      aria-hidden="true"
-      className="fixed top-0 left-0 right-0 z-[100] h-[3px] pointer-events-none bg-transparent"
+      role="progressbar"
+      aria-label="Page loading progress"
+      aria-hidden={!visible}
+      aria-valuenow={visible ? Math.round(progress) : undefined}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      className={`fixed top-0 left-0 right-0 z-[120] h-[3.5px] pointer-events-none transition-opacity duration-200 ${
+        visible ? "opacity-100 bg-surface/90 shadow-xs" : "opacity-0"
+      }`}
     >
       <div
-        className="h-full bg-brand-700 transition-all duration-150 ease-out shadow-[0_0_8px_rgba(180,83,9,0.45)]"
+        className="h-full bg-gradient-to-r from-crimson-700 via-crimson-600 to-crimson-500 transition-[width] duration-150 ease-out shadow-[0_0_8px_rgba(158,27,36,0.45)]"
         style={{ width: `${progress}%` }}
       />
     </div>

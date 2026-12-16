@@ -63,7 +63,7 @@ export function AdminSidebar() {
         </Link>
       </div>
 
-      <div className="flex-1 overflow-y-auto py-4 px-3 flex flex-col gap-1">
+      <div className="flex-1 overflow-y-auto overscroll-y-contain py-4 px-4 flex flex-col gap-1">
         {adminNavLinks.map((link) => {
           const isActive = pathname === link.href || (pathname.startsWith(link.href + '/') && link.href !== '/admin');
           return (
@@ -72,10 +72,10 @@ export function AdminSidebar() {
               href={link.href}
               onClick={() => setIsOpen(false)}
               className={cn(
-                "flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors",
+                "flex items-center gap-3 -mx-2 px-3 py-2 text-sm rounded-lg transition-colors whitespace-nowrap",
                 isActive
                   ? "bg-brand-50 text-brand-800 font-semibold"
-                  : "text-text-secondary hover:bg-surface-secondary hover:text-text"
+                  : "font-medium text-text-secondary hover:bg-surface-secondary hover:text-text"
               )}
             >
               {getIconForLabel(link.label)}

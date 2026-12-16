@@ -1,5 +1,7 @@
 "use client";
+
 import { useState } from "react";
+import { Check, AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 import { ProductVariant } from "@/types/product";
 import { cn } from "@/lib/utils";
 
@@ -9,17 +11,36 @@ interface VariantSelectorProps {
   onVariantChange: (variant: ProductVariant) => void;
 }
 
+function isLightHex(hex?: string): boolean {
+  if (!hex) return true;
+  const clean = hex.replace("#", "");
+  if (clean.length !== 6) return false;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 165;
+}
+
 export function VariantSelector({
   variants,
   selectedVariant,
   onVariantChange,
 }: VariantSelectorProps) {
-  // Group variants by color and size
-  const colors = Array.from(new Map(variants.filter(v => v.color).map(v => [v.color, { color: v.color, colorHex: v.colorHex }])).values());
-  const sizes = Array.from(new Set(variants.filter(v => v.size).map(v => v.size)));
+  const colors = Array.from(
+    new Map(
+      variants
+        .filter((v) => v.color)
+        .map((v) => [v.color, { color: v.color, colorHex: v.colorHex }])
+    ).values()
+  );
+  const sizes = Array.from(new Set(variants.filter((v) => v.size).map((v) => v.size)));
 
-  const [selectedColor, setSelectedColor] = useState<string | null>(selectedVariant?.color || colors[0]?.color || null);
-  const [selectedSize, setSelectedSize] = useState<string | null>(selectedVariant?.size || sizes[0] || null);
+  const [selectedColor, setSelectedColor] = useState<string | null>(
+    selectedVariant?.color || colors[0]?.color || null
+  );
+  const [selectedSize, setSelectedSize] = useState<string | null>(
+    selectedVariant?.size || sizes[0] || null
+  );
 
   const handleColorChange = (color: string) => {
     setSelectedColor(color);
@@ -51,26 +72,21 @@ export function VariantSelector({
     }
   };
 
-  const getStockStatus = () => {
-    if (!selectedVariant) return null;
-    const qty = selectedVariant.availableQty ?? 0;
-    if (qty <= 0) return { text: "Out of Stock", color: "text-error" };
-    if (qty <= 5) return { text: `Only ${qty} left`, color: "text-warning" };
-    return { text: "In Stock", color: "text-success" };
-  };
-
-  const status = getStockStatus();
+  const qty = selectedVariant?.availableQty ?? 0;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       {colors.length > 0 && (
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center justify-between text-sm">
-            <span className="font-medium text-text">Color: <span className="font-normal text-text-secondary">{selectedColor}</span></span>
+            <span className="font-medium text-text">
+              Color: <span className="font-semibold text-brand-800">{selectedColor}</span>
+            </span>
           </div>
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap gap-3">
             {colors.map((c) => {
               const isSelected = selectedColor === c.color;
+              const light = isLightHex(c.colorHex);
               return (
                 <button
                   key={c.color}
@@ -80,13 +96,24 @@ export function VariantSelector({
                   aria-pressed={isSelected}
                   title={c.color}
                   className={cn(
-                    "h-8 w-8 rounded-full border transition-all relative flex items-center justify-center cursor-pointer",
+                    "h-9 w-9 rounded-full border transition-all duration-100 relative flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2",
                     isSelected
                       ? "border-brand-700 ring-2 ring-brand-700 ring-offset-2 scale-105"
-                      : "border-border hover:border-text-secondary hover:scale-105"
+                      : "border-border-strong hover:border-text-secondary hover:scale-105"
                   )}
-                  style={{ backgroundColor: c.colorHex || '#ccc' }}
-                />
+                  style={{ backgroundColor: c.colorHex || "#ccc" }}
+                >
+                  {isSelected && (
+                    <Check
+                      className={cn(
+                        "w-4 h-4 animate-handoff",
+                        light ? "text-text" : "text-white"
+                      )}
+                      strokeWidth={2.5}
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
               );
             })}
           </div>
@@ -96,29 +123,38 @@ export function VariantSelector({
       {sizes.length > 0 && (
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center justify-between text-sm">
-            <span className="font-medium text-text">Size: <span className="font-normal text-text-secondary">{selectedSize}</span></span>
+            <span className="font-medium text-text">
+              Size: <span className="font-semibold text-brand-800">{selectedSize}</span>
+            </span>
           </div>
           <div className="flex flex-wrap gap-2">
             {sizes.map((s) => {
               const isSelected = selectedSize === s;
-              const isAvailable = variants.some(v => v.size === s && v.color === selectedColor && (v.availableQty ?? 0) > 0);
-              
+              const isAvailable = variants.some(
+                (v) => v.size === s && v.color === selectedColor && (v.availableQty ?? 0) > 0
+              );
+
               return (
                 <button
                   key={s}
+                  type="button"
                   onClick={() => handleSizeChange(s!)}
                   disabled={!isAvailable}
+                  aria-pressed={isSelected}
                   aria-label={`Select size ${s}`}
                   className={cn(
-                    "min-w-[3rem] px-3.5 py-2 text-xs font-medium rounded-lg border transition-all duration-150",
+                    "inline-flex items-center justify-center gap-1.5 min-w-[3rem] min-h-[40px] px-3.5 py-2 text-xs font-medium rounded-lg border transition-all duration-100 whitespace-nowrap",
                     isSelected
-                      ? "border-brand-700 bg-brand-50/70 text-brand-800 font-semibold shadow-sm ring-1 ring-brand-700"
+                      ? "border-brand-700 bg-brand-50 text-brand-800 font-semibold ring-1 ring-brand-700 shadow-xs"
                       : isAvailable
                       ? "border-border bg-surface hover:border-brand-600 hover:text-brand-700 text-text active:scale-95"
                       : "border-border/60 bg-surface-secondary text-text-tertiary cursor-not-allowed line-through opacity-50"
                   )}
                 >
-                  {s}
+                  {isSelected && (
+                    <Check className="w-3.5 h-3.5 text-brand-700 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+                  )}
+                  <span>{s}</span>
                 </button>
               );
             })}
@@ -126,14 +162,24 @@ export function VariantSelector({
         </div>
       )}
 
-      {status && (
-        <div className="flex items-center gap-2 text-xs font-medium pt-1">
-          <span className={cn(
-            "w-2 h-2 rounded-full shrink-0",
-            (selectedVariant?.availableQty ?? 0) > 5 ? "bg-success" :
-            (selectedVariant?.availableQty ?? 0) > 0 ? "bg-warning" : "bg-text-tertiary"
-          )} />
-          <span className={status.color}>{status.text}</span>
+      {selectedVariant && (
+        <div className="flex items-center gap-2 text-xs font-medium pt-0.5">
+          {qty <= 0 ? (
+            <span className="inline-flex items-center gap-1.5 text-crimson-600 bg-crimson-50 border border-crimson-100 px-2.5 py-1 rounded-md">
+              <XCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+              <span>Out of Stock — Choose another option</span>
+            </span>
+          ) : qty <= 5 ? (
+            <span className="inline-flex items-center gap-1.5 text-crimson-700 bg-crimson-50 border border-crimson-100 px-2.5 py-1 rounded-md">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-crimson-600" strokeWidth={2} />
+              <span>Low stock: Only {qty} left in this size</span>
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-success">
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
+              <span>In Stock &amp; Ready to Dispatch</span>
+            </span>
+          )}
         </div>
       )}
     </div>

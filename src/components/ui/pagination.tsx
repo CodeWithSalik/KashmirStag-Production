@@ -4,6 +4,7 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
+import { startNavigationProgress } from '@/lib/nav-progress';
 
 export interface PaginationProps {
   page?: number;
@@ -28,6 +29,7 @@ export function Pagination({ page, currentPage, totalPages, onPageChange, classN
     } else {
       const params = new URLSearchParams(searchParams ? searchParams.toString() : '');
       params.set('page', newPage.toString());
+      startNavigationProgress();
       router.push(`${pathname}?${params.toString()}`);
     }
   };

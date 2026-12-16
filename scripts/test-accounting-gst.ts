@@ -388,8 +388,8 @@ async function runAccountingAndGstRegression() {
   assert.strictEqual(pdfOut.invoiceNumber, resA.computed.invoiceNumber);
   assert.ok(pdfOut.pdfBytes.byteLength > 2000);
 
-  // ── 8. Cash on Delivery (+Rs. 49 COD Fee) Tax & Payment Collection ─
-  console.log('\n8. Testing Cash on Delivery (+Rs. 49 COD Fee) Accounting & Collection:');
+  // ── 8. Cash on Delivery (+Rs. 99 COD Fee) Tax & Payment Collection ─
+  console.log('\n8. Testing Cash on Delivery (+Rs. 99 COD Fee) Accounting & Collection:');
   const { markCodOrderPaid } = await import('../src/services/order.service');
   const codTestOrderId = `KS-QA-COD-${Date.now()}`;
   const codOrder = await Order.create({
@@ -426,7 +426,7 @@ async function runAccountingAndGstRegression() {
       pincode: '190001',
       country: 'India',
     },
-    pricing: { subtotal: 199900, shippingFee: 0, codFee: 4900, taxAmount: 0, discountAmount: 0, total: 204800 },
+    pricing: { subtotal: 199900, shippingFee: 0, codFee: 9900, taxAmount: 0, discountAmount: 0, total: 209800 },
     status: 'confirmed',
     paymentStatus: 'unpaid',
     paymentMethod: 'cod',
@@ -438,9 +438,9 @@ async function runAccountingAndGstRegression() {
   assert.ok(paidCodOrder?.invoice?.invoiceNumber, 'COD cash collection must generate sequential GST Tax Invoice');
 
   const codInvoice = calculateOrderInvoice(paidCodOrder as any, new Map());
-  assert.strictEqual(codInvoice.grandTotal, 204800);
-  assert.strictEqual(codInvoice.taxableValue + codInvoice.totalTaxAmount, 204800);
-  assert.ok(codInvoice.lines.some((l) => l.sku === 'SAC-9965-COD' && l.netInclusive === 4900));
+  assert.strictEqual(codInvoice.grandTotal, 209800);
+  assert.strictEqual(codInvoice.taxableValue + codInvoice.totalTaxAmount, 209800);
+  assert.ok(codInvoice.lines.some((l) => l.sku === 'SAC-9965-COD' && l.netInclusive === 9900));
 
   // Restore counter & clean up QA orders cleanly
   await Order.findByIdAndDelete(created._id);
@@ -451,7 +451,7 @@ async function runAccountingAndGstRegression() {
     await Setting.deleteOne({ key: tempFyKey });
   }
 
-  console.log(`  [PASS] Paid-only guard, concurrent invoice (${resA.computed.invoiceNumber}), COD (+Rs. 49) & cleanup passed`);
+  console.log(`  [PASS] Paid-only guard, concurrent invoice (${resA.computed.invoiceNumber}), COD (+Rs. 99) & cleanup passed`);
   console.log('\n================================================================');
   console.log('  ALL GST, INVOICING & ITR ACCOUNTING TESTS: 100% PASSED');
   console.log('================================================================\n');

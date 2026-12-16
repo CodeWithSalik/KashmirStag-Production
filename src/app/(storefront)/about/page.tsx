@@ -1,10 +1,12 @@
 import { Metadata } from 'next';
 import { APP_NAME, BUSINESS_LEGAL_INFO } from '@/config/constants';
+import { generateStaticPageSeo } from '@/config/seo';
 
-export const metadata: Metadata = {
-  title: `About Us | ${APP_NAME}`,
-  description: 'Learn about our brand story, mission, and the Kashmir heritage that inspires our premium fashion and lifestyle products.',
-};
+export const metadata: Metadata = generateStaticPageSeo({
+  title: 'About Kashmir Stag — Heritage Craftsmanship & Legal Identity',
+  description: `Learn about ${APP_NAME}, our Srinagar heritage craftsmanship, GSTIN ${BUSINESS_LEGAL_INFO.gstin}, and authentic Kashmiri winter collections.`,
+  path: '/about',
+});
 
 export default function AboutPage() {
   return (
@@ -18,16 +20,15 @@ export default function AboutPage() {
           Bringing the authentic quality and rich heritage of Kashmir to your doorstep through premium fashion and lifestyle products.
         </p>
 
-        <div className="my-12 p-8 sm:p-12 rounded-2xl bg-brand-700 text-white relative overflow-hidden border border-gold-500/30 shadow-card">
-          <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#C68B2C_1px,transparent_1px)] [background-size:20px_20px]" />
+        <div className="my-12 p-8 sm:p-12 rounded-2xl bg-surface-inverse text-white relative overflow-hidden border border-brand-800 shadow-card">
           <div className="relative z-10 max-w-2xl mx-auto text-center space-y-4">
-            <span className="inline-block text-[11px] font-semibold uppercase tracking-widest text-gold-300 bg-white/10 px-3 py-1 rounded-full border border-gold-400/40">
+            <span className="inline-block text-[11px] font-semibold uppercase tracking-widest text-surface-200 bg-white/10 px-3 py-1 rounded-full border border-white/20">
               Centuries of Artisanship
             </span>
             <blockquote className="font-serif text-2xl sm:text-3xl italic text-surface leading-relaxed">
               &ldquo;True elegance is never hurried. It is woven thread by thread, refined stitch by stitch, and passed through generations in the valley of Kashmir.&rdquo;
             </blockquote>
-            <p className="text-xs text-gold-300 font-medium tracking-wide uppercase">
+            <p className="text-xs text-brand-200 font-medium tracking-wide uppercase">
               &mdash; Master Artisans of Srinagar
             </p>
           </div>
