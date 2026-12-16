@@ -1,6 +1,7 @@
 export const mainNavLinks = [
   { label: 'Shop', href: '/shop' },
   { label: 'Categories', href: '/categories' },
+  { label: 'Journal', href: '/journal' },
   { label: 'Orders', href: '/account/orders' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
@@ -33,6 +34,7 @@ export const footerLinks = {
   shop: [
     { label: 'All Products', href: '/shop' },
     { label: 'Categories', href: '/categories' },
+    { label: 'Craft Journal', href: '/journal' },
     { label: 'New Arrivals', href: '/shop?sort=newest' },
   ],
   customerService: [

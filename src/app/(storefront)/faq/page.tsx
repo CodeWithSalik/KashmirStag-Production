@@ -31,12 +31,16 @@ const faqs = [
     answer: "We accept all major Credit/Debit Cards, UPI, Net Banking, and popular wallets through our secure payment gateway (Razorpay). We also offer Cash on Delivery (COD) for eligible pin codes."
   },
   {
-    question: "Are your products authentically sourced from Kashmir?",
-    answer: "Yes, our brand is deeply rooted in Kashmir. While we leverage modern manufacturing for our streetwear like T-shirts and hoodies, our designs, quality control, and core brand ethos are authentically driven by our heritage."
+    question: "Are your products authentically rooted in Kashmiri craftsmanship?",
+    answer: "Yes. Kashmir Stag specializes in Kashmiri heritage and winter silhouettes—spanning Aari and Tilla embroidered woolen suits, Kani and Sozni shawls, reversible wraps, pherans, plush velvet co-ord sets, and winter cardigans—quality-checked by our team in Jammu & Kashmir before dispatch."
   },
   {
-    question: "How do I know my correct size?",
-    answer: "We provide a detailed size chart on every product page. We recommend comparing these measurements with a similar item of clothing you already own that fits you well."
+    question: "How do I choose my correct size?",
+    answer: "Velvet co-ord sets and embroidered suits are tailored in standard Indian sizes from M to 4XL, winter knitwear cardigans are fitted for teens and young adults (13–20 years), and traditional pherans, shawls, and stoles come in comfortable Free Size drapes. Each product page shows live variant stock, and you can email pirzadasalik116@gmail.com for specific garment measurements."
+  },
+  {
+    question: "Do I receive a GST tax invoice with my order?",
+    answer: "Yes. Every paid prepaid or Cash on Delivery order is issued an official GST-compliant PDF invoice under Kashmir Stag (GSTIN: 01PVMPS4360B1ZG) accessible directly from your Orders dashboard."
   }
 ];
 

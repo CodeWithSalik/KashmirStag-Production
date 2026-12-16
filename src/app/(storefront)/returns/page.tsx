@@ -34,7 +34,7 @@ export default function ReturnsPage() {
             <li>A valid receipt or proof of purchase must be provided.</li>
           </ul>
           <p className="mt-4 text-sm text-error">
-            Note: We cannot accept returns on undergarments, socks, and clearance sale items for hygiene and operational reasons.
+            Note: We cannot accept returns on custom-altered garments, items washed or exposed to strong perfume, shawls or suits missing original craft tags, and final clearance sale items.
           </p>
         </section>
 

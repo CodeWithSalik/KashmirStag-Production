@@ -1,5 +1,11 @@
 import { Metadata } from 'next';
-import { APP_NAME, COD_FEE_PAISE, CURRENCY_SUBUNIT } from '@/config/constants';
+import {
+  APP_NAME,
+  COD_FEE_PAISE,
+  CURRENCY_SUBUNIT,
+  FREE_SHIPPING_THRESHOLD_PAISE,
+  STANDARD_SHIPPING_FEE_PAISE,
+} from '@/config/constants';
 import { generateStaticPageSeo } from '@/config/seo';
 
 export const metadata: Metadata = generateStaticPageSeo({
@@ -24,13 +30,13 @@ export default function ShippingInfoPage() {
             <li className="flex items-start gap-4">
               <div className="bg-white p-2 rounded-md shadow-sm shrink-0 border border-border mt-1">✓</div>
               <div>
-                <strong>Free Standard Shipping:</strong> Available on all prepaid orders and COD orders above ₹1,499.
+                <strong>Free Standard Shipping:</strong> Available on all orders above ₹{FREE_SHIPPING_THRESHOLD_PAISE / CURRENCY_SUBUNIT}.
               </div>
             </li>
             <li className="flex items-start gap-4">
               <div className="bg-white p-2 rounded-md shadow-sm shrink-0 border border-border mt-1">₹</div>
               <div>
-                <strong>Standard Shipping Rate:</strong> A flat shipping fee of ₹99 is applied to orders below ₹1,499.
+                <strong>Standard Shipping Rate:</strong> A flat shipping fee of ₹{STANDARD_SHIPPING_FEE_PAISE / CURRENCY_SUBUNIT} is applied to orders below ₹{FREE_SHIPPING_THRESHOLD_PAISE / CURRENCY_SUBUNIT}.
               </div>
             </li>
             <li className="flex items-start gap-4">

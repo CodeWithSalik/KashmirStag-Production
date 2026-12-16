@@ -4,6 +4,7 @@ import { connectDB } from '@/lib/db';
 import Product from '@/models/Product';
 import Category from '@/models/Category';
 import Collection from '@/models/Collection';
+import { JOURNAL_ARTICLES } from '@/data/journal';
 import { resolveAbsoluteUrl } from '@/config/seo';
 
 export const revalidate = 3600;
@@ -13,6 +14,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: APP_URL, lastModified: new Date(), changeFrequency: 'daily', priority: 1.0 },
     { url: `${APP_URL}/shop`, lastModified: new Date(), changeFrequency: 'daily', priority: 0.9 },
     { url: `${APP_URL}/categories`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${APP_URL}/journal`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.85 },
+    ...JOURNAL_ARTICLES.map((article) => ({
+      url: `${APP_URL}/journal/${article.slug}`,
+      lastModified: new Date(article.publishedAt),
+      changeFrequency: 'monthly' as const,
+      priority: 0.75,
+      images: [resolveAbsoluteUrl(article.coverImage)],
+    })),
     { url: `${APP_URL}/about`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.6 },
     { url: `${APP_URL}/contact`, lastModified: new Date(), changeFrequency: 'monthly', priority: 0.6 },
     { url: `${APP_URL}/faq`, lastModified: new Date(), changeFrequency: 'weekly', priority: 0.6 },

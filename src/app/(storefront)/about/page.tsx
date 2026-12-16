@@ -41,7 +41,7 @@ export default function AboutPage() {
               Born from a deep appreciation for the majestic landscapes and rich artisanship of the Kashmir valley, {APP_NAME} was created to share this unique heritage with the world. We believe that true quality comes from a blend of traditional craftsmanship and modern design.
             </p>
             <p>
-              Every piece in our collection—from our carefully curated T-shirts and hoodies to our premium footwear—is selected with the utmost attention to detail, ensuring that you receive nothing but the best.
+              Every piece in our collection—from embroidered velvet co-ord sets and Aari &amp; Tilla woolen suits to Kani &amp; Sozni shawls, winter pherans, and textured knitwear—is curated in measured batches for lasting warmth, authentic finishing, and timeless appeal.
             </p>
           </div>
 
