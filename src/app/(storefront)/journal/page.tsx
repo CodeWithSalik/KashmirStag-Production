@@ -164,6 +164,33 @@ export default function JournalPage() {
           </Link>
         ))}
       </div>
+
+      {/* Editorial Mission & Craft Topics */}
+      <section className="mt-14 pt-12 border-t border-border grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="rounded-2xl border border-border bg-surface p-6 space-y-2.5">
+          <h3 className="font-serif text-lg font-bold text-text">Needlework &amp; Weaving Heritage</h3>
+          <p className="text-sm text-text-secondary leading-relaxed">
+            From fine-needle Sozni motifs to chain-stitch Aari embroidery and wooden-spool Kani weaving, our craft
+            notes unpack the history, stitch density, and distinguishing markers of authentic Kashmiri textiles so
+            shoppers can buy with confidence.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-border bg-surface p-6 space-y-2.5">
+          <h3 className="font-serif text-lg font-bold text-text">Fabric Preservation &amp; Winter Care</h3>
+          <p className="text-sm text-text-secondary leading-relaxed">
+            Proper washing, shade drying, velvet brushing, and cedar storage dramatically extend the life of woollen
+            co-ords, embroidered pherans, and reversible wraps. Each guide pairs practical household care tips with
+            dry-cleaning cautions.
+          </p>
+        </div>
+        <div className="rounded-2xl border border-border bg-surface p-6 space-y-2.5">
+          <h3 className="font-serif text-lg font-bold text-text">Styling &amp; Fit Across Climates</h3>
+          <p className="text-sm text-text-secondary leading-relaxed">
+            Whether layering a knit cardigan in North Indian winters or draping a reversible shawl over festive
+            evening wear, we explain proportion, silhouette comfort, and color pairing across every seasonal drop.
+          </p>
+        </div>
+      </section>
     </div>
   );
 }

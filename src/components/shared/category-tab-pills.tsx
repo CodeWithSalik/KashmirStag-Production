@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils';
 import { startNavigationProgress } from '@/lib/nav-progress';
 
@@ -20,7 +20,6 @@ export function CategoryTabPills({
   basePath?: string;
 }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const containerRef = useRef<HTMLDivElement>(null);
   const pillRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -29,7 +28,7 @@ export function CategoryTabPills({
     ...categories.map((c) => ({ slug: c.slug, label: c.name })),
   ];
 
-  const currentSlug = activeSlug ?? searchParams.get('category') ?? '';
+  const currentSlug = activeSlug ?? '';
   const [indicator, setIndicator] = useState<{ left: number; width: number }>({ left: 0, width: 0 });
 
   useEffect(() => {
@@ -49,7 +48,8 @@ export function CategoryTabPills({
       router.push(slug ? `/category/${slug}` : '/shop');
       return;
     }
-    const params = new URLSearchParams(searchParams.toString());
+    const rawSearch = typeof window !== 'undefined' ? window.location.search : '';
+    const params = new URLSearchParams(rawSearch);
     if (slug) params.set('category', slug);
     else params.delete('category');
     params.delete('page');

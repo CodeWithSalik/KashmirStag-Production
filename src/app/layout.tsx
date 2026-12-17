@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import { Playfair_Display, Plus_Jakarta_Sans } from 'next/font/google';
@@ -189,11 +188,9 @@ export default function RootLayout({
         <AuthProvider>
           <CartProvider>
             <ToastProvider>
-              <Suspense fallback={null}>
-                <GoogleAnalytics />
-                <NavigationProgress />
-                <ScrollRestorer />
-              </Suspense>
+              <GoogleAnalytics />
+              <NavigationProgress />
+              <ScrollRestorer />
               {children}
             </ToastProvider>
           </CartProvider>

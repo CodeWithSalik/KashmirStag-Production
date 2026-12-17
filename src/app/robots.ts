@@ -20,6 +20,7 @@ export default function robots(): MetadataRoute.Robots {
           '/reset-password',
           '/set-password',
           '/order-confirmation/',
+          '/search',
         ],
       },
     ],

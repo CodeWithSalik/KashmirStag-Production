@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import Script from 'next/script';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { GA_MEASUREMENT_ID, GTM_CONTAINER_ID, trackPageView } from '@/lib/analytics';
 
 const SAFE_GA_ID = /^[A-Za-z0-9-]+$/.test(GA_MEASUREMENT_ID) ? GA_MEASUREMENT_ID : '';
@@ -10,19 +10,29 @@ const SAFE_GTM_ID = /^[A-Za-z0-9-]+$/.test(GTM_CONTAINER_ID) ? GTM_CONTAINER_ID 
 
 export function GoogleAnalytics() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const isFirstRender = useRef(true);
+  const lastTrackedUrlRef = useRef('');
 
   useEffect(() => {
     if (!SAFE_GA_ID && !SAFE_GTM_ID) return;
+
+    const getCurrentUrl = () => {
+      const qs = typeof window !== 'undefined' ? window.location.search : '';
+      return `${pathname}${qs}`;
+    };
+
     if (isFirstRender.current) {
       isFirstRender.current = false;
+      lastTrackedUrlRef.current = getCurrentUrl();
       return;
     }
-    const qs = searchParams?.toString();
-    const url = qs ? `${pathname}?${qs}` : pathname;
-    trackPageView(url);
-  }, [pathname, searchParams]);
+
+    const nextUrl = getCurrentUrl();
+    if (nextUrl !== lastTrackedUrlRef.current) {
+      lastTrackedUrlRef.current = nextUrl;
+      trackPageView(nextUrl);
+    }
+  }, [pathname]);
 
   if (!SAFE_GA_ID && !SAFE_GTM_ID) return null;
 

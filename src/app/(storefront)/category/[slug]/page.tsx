@@ -1,5 +1,5 @@
-import { Suspense } from "react";
 import { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductGrid } from "@/components/product/product-grid";
 import { CategoryTabPills } from "@/components/shared/category-tab-pills";
@@ -76,9 +76,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
         className="mb-6"
       />
 
-      <Suspense fallback={null}>
-        <CategoryTabPills categories={allCategories} activeSlug={category.slug} basePath="/category" />
-      </Suspense>
+      <CategoryTabPills categories={allCategories} activeSlug={category.slug} basePath="/category" />
 
       <div className="mb-8">
         <h1 className="font-serif text-3xl font-bold mb-2 text-text">{category.name}</h1>
@@ -86,6 +84,38 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
       </div>
 
       <ProductGrid products={products} />
+
+      <section className="mt-14 pt-10 border-t border-border grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="md:col-span-2 space-y-3">
+          <h2 className="font-serif text-2xl font-bold text-text">
+            Selecting {category.name} at Kashmir Stag
+          </h2>
+          <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+            Our {category.name} assortment brings together thoughtfully finished winter essentials crafted for warmth,
+            clean drape, and distinctive Kashmiri detailing. Click into any piece to compare variant colorways, verify
+            exact size availability, and read fabric notes tailored to the silhouette.
+          </p>
+          <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+            Whether you are building an everyday cold-weather wardrobe or choosing a giftable heritage weave, every
+            order is dispatched directly from Kupwara, Jammu &amp; Kashmir with secure packaging, courier tracking, and
+            GST invoice documentation.
+          </p>
+        </div>
+        <div className="rounded-xl border border-border bg-surface p-5 space-y-2.5 text-sm">
+          <h3 className="font-serif font-bold text-text text-base">Shopping Assistance</h3>
+          <p className="text-text-secondary leading-relaxed">
+            Need help with measurements, fabric care, or delivery timelines for {category.name}?
+          </p>
+          <div className="flex flex-col gap-2 pt-1 font-medium">
+            <Link href="/journal" className="text-brand-700 hover:text-brand-800 underline underline-offset-4">
+              Craft &amp; Care Guides &rarr;
+            </Link>
+            <Link href="/returns" className="text-brand-700 hover:text-brand-800 underline underline-offset-4">
+              7-Day Return &amp; Exchange Policy &rarr;
+            </Link>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

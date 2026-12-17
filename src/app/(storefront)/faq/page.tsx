@@ -74,6 +74,26 @@ export default function FAQPage() {
       <div className="bg-surface-secondary p-6 md:p-10 rounded-2xl border border-border">
         <FAQAccordion faqs={faqs} />
       </div>
+
+      {/* Quick Buyer Reference Summary */}
+      <section className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="rounded-xl border border-border bg-surface p-6 space-y-2.5">
+          <h2 className="font-serif text-xl font-bold text-text">Sizing &amp; Fit Standards</h2>
+          <p className="text-sm text-text-secondary leading-relaxed">
+            Our velvet and woollen embroidered co-ord sets are stocked across structured sizes M through 4XL, winter
+            knit cardigans cover teen sizes 13&ndash;20 years, and traditional Kashmiri pherans and reversible Kani
+            shawls come in generous Free Size silhouettes designed for comfortable layering over thermal wear.
+          </p>
+        </div>
+        <div className="rounded-xl border border-border bg-surface p-6 space-y-2.5">
+          <h2 className="font-serif text-xl font-bold text-text">Orders, Payments &amp; GST Invoices</h2>
+          <p className="text-sm text-text-secondary leading-relaxed">
+            Shop with an account or guest checkout using Razorpay (UPI, cards, net banking) or Cash on Delivery across
+            serviceable Indian PIN codes. Guests who register later with the same checkout email automatically see their
+            previous orders and downloadable GST invoices inside My Orders.
+          </p>
+        </div>
+      </section>
       
       <div className="mt-12 text-center">
         <p className="text-text-secondary mb-4">Still have questions?</p>

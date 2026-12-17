@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { ProductGrid } from "@/components/product/product-grid";
 import { FilterSidebar } from "@/components/shared/filter-sidebar";
@@ -71,28 +72,62 @@ export default async function ShopPage({
         className="mb-6"
       />
 
-      <Suspense fallback={null}>
-        <CategoryTabPills categories={categories} activeSlug={categorySlug} />
-      </Suspense>
+      <CategoryTabPills categories={categories} activeSlug={categorySlug} />
 
       <div className="flex flex-col md:flex-row gap-8">
         <aside className="w-full md:w-64 shrink-0">
-          <FilterSidebar categories={categories} />
+          <Suspense fallback={null}>
+            <FilterSidebar categories={categories} />
+          </Suspense>
         </aside>
 
         <div className="flex-1">
           <div className="flex items-center justify-between mb-6">
             <h1 className="font-serif text-2xl font-bold text-text">All Products ({totalDocs})</h1>
-            <SortDropdown />
+            <Suspense fallback={null}>
+              <SortDropdown />
+            </Suspense>
           </div>
 
           <ProductGrid products={products} />
 
           {totalPages > 1 && (
             <div className="mt-8 flex justify-center">
-              <Pagination currentPage={page} totalPages={totalPages} />
+              <Suspense fallback={null}>
+                <Pagination currentPage={page} totalPages={totalPages} />
+              </Suspense>
             </div>
           )}
+
+          {/* Editorial Storefront Buying Guide */}
+          <section className="mt-14 pt-10 border-t border-border space-y-4">
+            <h2 className="font-serif text-2xl font-bold text-text">
+              Crafted in Kashmir, Dispatched Across India
+            </h2>
+            <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+              Every piece in the Kashmir Stag catalog reflects small-batch sourcing focused on winter warmth, tactile
+              fabrics, and enduring regional craft. Explore velvet and woollen co-ord sets stitched with Aari and Tilla
+              embroidery in sizes M through 4XL, cozy teen knit cardigans tailored for ages 13&ndash;20, relaxed Free
+              Size pherans, and reversible Kani and Sozni weaves photographed in natural studio detail.
+            </p>
+            <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+              Use the category and price filters to narrow by garment type or seasonal budget, or click any card to
+              switch variant colors and preview matching photography. Prepaid UPI and card checkout via Razorpay as
+              well as Cash on Delivery are supported across serviceable Indian PIN codes with GST-compliant PDF
+              invoicing.
+            </p>
+            <div className="flex flex-wrap gap-5 pt-1 text-sm font-medium">
+              <Link href="/categories" className="text-brand-700 hover:text-brand-800 underline underline-offset-4">
+                Browse by Category &rarr;
+              </Link>
+              <Link href="/journal" className="text-brand-700 hover:text-brand-800 underline underline-offset-4">
+                Fabric &amp; Sizing Journal &rarr;
+              </Link>
+              <Link href="/shipping-info" className="text-brand-700 hover:text-brand-800 underline underline-offset-4">
+                Shipping &amp; Delivery Guide &rarr;
+              </Link>
+            </div>
+          </section>
         </div>
       </div>
     </div>

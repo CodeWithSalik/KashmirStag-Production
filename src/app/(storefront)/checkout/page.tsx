@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Script from 'next/script';
 import Image from 'next/image';
-import { ShieldCheck, Lock, AlertCircle, CheckCircle2, ChevronRight, Banknote, CreditCard, Check } from 'lucide-react';
+import { ShieldCheck, Lock, AlertCircle, CheckCircle2, ChevronRight, Banknote, CreditCard, Check, Tag, X } from 'lucide-react';
 import {
   COD_FEE_PAISE,
   FREE_SHIPPING_THRESHOLD_PAISE,
@@ -19,7 +19,7 @@ import {
 } from '@/config/constants';
 
 export default function CheckoutPage() {
-  const { items, subtotal, isLoading, couponCode, refreshCart } = useCart();
+  const { items, subtotal, isLoading, couponCode, applyCoupon, removeCoupon, refreshCart } = useCart();
   const { user } = useAuth();
   const router = useRouter();
 
@@ -36,6 +36,9 @@ export default function CheckoutPage() {
 
   const [email, setEmail] = useState(user?.email || '');
   const [discount, setDiscount] = useState(0);
+  const [couponInput, setCouponInput] = useState('');
+  const [couponError, setCouponError] = useState('');
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [paymentOptions, setPaymentOptions] = useState({ enableRazorpay: true, enableCod: true });
   const [paymentMethod, setPaymentMethod] = useState<PaymentGateway>('cod');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -121,6 +124,7 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     if (couponCode) {
+      setCouponInput(couponCode);
       fetch('/api/coupons/validate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -130,10 +134,51 @@ export default function CheckoutPage() {
         .then((data) => {
           if (data.data?.valid) {
             setDiscount(data.data.discount);
+            setCouponError('');
+          } else {
+            setDiscount(0);
+            setCouponError(data.data?.error || '');
           }
-        });
+        })
+        .catch(() => {});
+    } else {
+      setDiscount(0);
     }
-  }, [couponCode]);
+  }, [couponCode, subtotal]);
+
+  const handleApplyCoupon = async () => {
+    setCouponError('');
+    const code = couponInput.trim().toUpperCase();
+    if (!code) {
+      setCouponError('Enter a promo code (e.g. KASHMIR30)');
+      return;
+    }
+    setApplyingCoupon(true);
+    try {
+      const res = await fetch('/api/coupons/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to validate coupon');
+      if (!data.data?.valid) throw new Error(data.data?.error || 'Coupon is not valid for this order');
+
+      await applyCoupon(code);
+      setDiscount(data.data.discount);
+    } catch (err: any) {
+      setCouponError(err.message || 'Check coupon spelling and minimum order requirement.');
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = async () => {
+    setCouponError('');
+    setDiscount(0);
+    setCouponInput('');
+    await removeCoupon();
+  };
 
   useEffect(() => {
     if (!isLoading && items.length > 0 && !trackedCheckoutRef.current) {
@@ -640,20 +685,96 @@ export default function CheckoutPage() {
             </div>
           </div>
 
+          {/* Promo / Coupon Code (Essential for Direct "Buy Now" Flow) */}
+          <div className="border-t border-border mt-4 pt-4">
+            <label
+              htmlFor="checkout-coupon-input"
+              className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-text-secondary mb-2"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Tag className="w-3.5 h-3.5 text-brand-700" strokeWidth={1.75} />
+                Promo Code
+              </span>
+              {!couponCode && (
+                <span className="normal-case font-medium text-text-tertiary">
+                  Try <span className="code-token font-semibold text-brand-700">KASHMIR30</span>
+                </span>
+              )}
+            </label>
+
+            {couponCode && discount > 0 ? (
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-brand-50 border border-brand-200 px-3 py-2 text-xs">
+                <div className="flex items-center gap-2 text-brand-800 font-medium">
+                  <CheckCircle2 className="w-4 h-4 text-brand-700 shrink-0" />
+                  <span>
+                    <strong className="code-token">{couponCode}</strong> applied (&minus;{formatPrice(discount)})
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRemoveCoupon}
+                  className="inline-flex items-center gap-1 text-text-secondary hover:text-crimson-600 font-medium transition-colors"
+                  aria-label="Remove promo code"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>Remove</span>
+                </button>
+              </div>
+            ) : (
+              <div className="flex gap-2">
+                <Input
+                  id="checkout-coupon-input"
+                  placeholder="Enter KASHMIR30"
+                  value={couponInput}
+                  onChange={(e) => {
+                    setCouponInput(e.target.value.toUpperCase());
+                    if (couponError) setCouponError('');
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleApplyCoupon();
+                    }
+                  }}
+                  disabled={applyingCoupon || isProcessing}
+                  className="text-xs code-token uppercase"
+                />
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleApplyCoupon}
+                  isLoading={applyingCoupon}
+                  loadingLabel="Applying..."
+                  disabled={isProcessing}
+                  className="whitespace-nowrap min-h-[44px] px-4 shrink-0"
+                >
+                  Apply
+                </Button>
+              </div>
+            )}
+
+            {couponError && (
+              <p className="text-crimson-600 text-xs mt-1.5" role="alert">
+                {couponError}
+              </p>
+            )}
+          </div>
+
           <div className="border-t border-border mt-4 pt-4 space-y-2.5 text-sm tabular-nums">
             <div className="flex justify-between text-text-secondary">
               <span>Subtotal</span>
               <span className="font-semibold text-text">{formatPrice(subtotal)}</span>
             </div>
             {discount > 0 && (
-              <div className="flex justify-between items-center text-emerald-700 bg-emerald-50 px-2 py-1 rounded text-xs border border-emerald-200">
-                <span>Discount applied ({couponCode})</span>
+              <div className="flex justify-between items-center text-brand-800 bg-brand-50 px-2.5 py-1.5 rounded text-xs border border-brand-200">
+                <span>Discount applied (<span className="code-token font-semibold">{couponCode}</span>)</span>
                 <span className="font-bold">-{formatPrice(discount)}</span>
               </div>
             )}
             <div className="flex justify-between text-text-secondary">
               <span>Shipping</span>
-              <span className={shipping === 0 ? 'text-emerald-700 font-semibold' : 'font-semibold text-text'}>
+              <span className={shipping === 0 ? 'text-brand-700 font-semibold' : 'font-semibold text-text'}>
                 {shipping === 0 ? 'Free Express' : formatPrice(shipping)}
               </span>
             </div>

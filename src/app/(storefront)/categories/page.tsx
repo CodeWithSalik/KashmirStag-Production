@@ -101,6 +101,48 @@ export default async function CategoriesPage() {
           ))}
         </div>
       )}
+
+      {/* Editorial Craft Guide for Categories */}
+      <section className="mt-14 pt-12 border-t border-border grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-4">
+          <h2 className="font-serif text-2xl sm:text-3xl font-bold text-text">
+            A Buyer&apos;s Guide to Kashmir Stag Categories
+          </h2>
+          <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+            Each category at Kashmir Stag is organized around distinct Kashmiri garment silhouettes, fabric weights, and
+            needlework techniques so you can choose the right warmth level and fit for everyday winter dressing or
+            festive gatherings. Whether you prefer breathable wool-blend weaves for crisp autumn mornings or heavy
+            velvet ensembles for peak December chills, every category carries verified variant stock and transparent
+            sizing.
+          </p>
+          <p className="text-sm sm:text-base text-text-secondary leading-relaxed">
+            Our Embroidered Velvet &amp; Co-ord Sets feature rich pile fabrics highlighted with traditional Aari, Sozni,
+            and metallic Tilla borders across sizes M through 4XL. Heritage Pherans preserve the signature draped winter
+            form of the Valley in comfortable Free Size cuts, while our Kani &amp; Reversible Shawls showcase woven
+            floral and paisley motifs designed to style two distinct colorways in a single drape. For younger wardrobes,
+            our Winter Knitwear &amp; Cardigans line offers cozy Everyday layers in sizes suited for 13&ndash;20 years.
+          </p>
+        </div>
+
+        <aside className="rounded-2xl border border-border bg-surface p-6 space-y-4">
+          <h3 className="font-serif text-lg font-bold text-text">Explore Care &amp; Sizing Guides</h3>
+          <p className="text-sm text-text-secondary leading-relaxed">
+            Learn how to tell authentic Sozni from machine embroidery, compare Kani weaves, and care for velvet and
+            fine woollen garments.
+          </p>
+          <div className="flex flex-col gap-2.5 text-sm font-medium">
+            <Link href="/journal" className="text-brand-700 hover:text-brand-800 underline underline-offset-4">
+              Read the Craft &amp; Care Journal &rarr;
+            </Link>
+            <Link href="/shipping-info" className="text-brand-700 hover:text-brand-800 underline underline-offset-4">
+              Pan-India Shipping &amp; Dispatch &rarr;
+            </Link>
+            <Link href="/shop" className="text-brand-700 hover:text-brand-800 underline underline-offset-4">
+              Browse Full Product Catalog &rarr;
+            </Link>
+          </div>
+        </aside>
+      </section>
     </div>
   );
 }

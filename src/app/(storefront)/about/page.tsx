@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import Link from 'next/link';
 import { APP_NAME, BUSINESS_LEGAL_INFO } from '@/config/constants';
 import { generateStaticPageSeo } from '@/config/seo';
 
@@ -73,6 +74,35 @@ export default function AboutPage() {
             </li>
           </ul>
         </div>
+
+        <section className="mt-12 space-y-6 text-text-secondary leading-relaxed">
+          <h2 className="text-2xl font-serif font-bold text-text">Craft Sourcing &amp; Quality Verification</h2>
+          <p>
+            Operating from Kupwara in Jammu &amp; Kashmir, Kashmir Stag works closely with skilled regional artisans,
+            embroidery workshops, and specialized knitwear producers to curate winter garments engineered for real cold
+            rather than disposable seasonal trends. Every product enters our catalog in measured batches so each stitch,
+            hem, and seam can be inspected prior to photography and dispatch.
+          </p>
+          <p>
+            Our collection spans traditional Sozni and Aari needlework, rich Tilla metallic borders on dense winter
+            velvet, reversible Kani-inspired Jacquard weaves, relaxed pherans in Free Size silhouettes, M&ndash;4XL
+            coordinated winter suit sets, and soft knit cardigans tailored for ages 13&ndash;20. Before packaging, each
+            piece undergoes verification for color accuracy, needlework tension, button or fastener durability, and
+            accurate size labeling.
+          </p>
+
+          <h2 className="text-2xl font-serif font-bold text-text pt-2">Transparent Fulfillment &amp; Garment Stewardship</h2>
+          <p>
+            Trustworthy commerce goes beyond design. Every confirmed order generates itemized GST tax invoicing under
+            verified registration, tracked courier dispatch across India, and clear support for exchanges or returns
+            within our published 7-day policy window. Through our{' '}
+            <Link href="/journal" className="text-brand-700 underline underline-offset-4 hover:text-brand-800">
+              Kashmir Craft Journal
+            </Link>
+            , we also share practical guides on preserving natural fibres, steaming velvet pile, and storing fine wool
+            shawls across seasons so your garments endure for years.
+          </p>
+        </section>
 
         <div className="mt-12 rounded-xl border border-border bg-surface p-6 sm:p-8 shadow-xs">
           <h2 className="text-lg font-bold text-text mb-4">Business &amp; Tax Registration</h2>

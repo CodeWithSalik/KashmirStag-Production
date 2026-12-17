@@ -1,17 +1,14 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 
 const STORAGE_KEY = 'ks_scroll_positions_v1';
 
 export function ScrollRestorer() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const currentKeyRef = useRef('');
   const isPopNavRef = useRef(false);
-
-  const fullKey = `${pathname}${searchParams?.toString() ? `?${searchParams.toString()}` : ''}`;
 
   useEffect(() => {
     const onPopState = () => {
@@ -47,6 +44,8 @@ export function ScrollRestorer() {
   }, []);
 
   useEffect(() => {
+    const qs = typeof window !== 'undefined' ? window.location.search : '';
+    const fullKey = `${pathname}${qs}`;
     currentKeyRef.current = fullKey;
     if (!isPopNavRef.current) return;
     isPopNavRef.current = false;
@@ -63,7 +62,7 @@ export function ScrollRestorer() {
     } catch {
       // Ignore storage errors
     }
-  }, [fullKey]);
+  }, [pathname]);
 
   return null;
 }

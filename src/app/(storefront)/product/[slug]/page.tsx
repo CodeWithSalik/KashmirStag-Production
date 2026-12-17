@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductDetailShowcase } from "@/components/product/product-detail-showcase";
 import { ProductReviews } from "@/components/product/product-reviews";
@@ -116,6 +117,34 @@ export default async function ProductDetailPage({ params }: { params: Promise<{ 
           reviewCount={product.reviewCount || 0}
         />
       </div>
+
+      <section className="mt-10 mb-14 rounded-2xl border border-border bg-surface p-6 sm:p-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="space-y-2">
+          <h2 className="font-serif text-lg font-bold text-text">Craftsmanship &amp; Care Notes</h2>
+          <p className="text-sm text-text-secondary leading-relaxed">
+            Hand-finished in measured seasonal batches and photographed under studio lighting to preserve true fabric
+            tones and needlework texture. For velvet ensembles, pherans, wool cardigans, and Kani or Sozni weaves,
+            gentle dry cleaning or cold mild-detergent hand wash away from direct heat preserves stitch tension and
+            pile lustre across winters. Read full preservation tips in our{" "}
+            <Link href="/journal" className="text-brand-700 underline underline-offset-4 hover:text-brand-800">
+              Craft Journal
+            </Link>
+            .
+          </p>
+        </div>
+        <div className="space-y-2">
+          <h2 className="font-serif text-lg font-bold text-text">Dispatch, GST Invoice &amp; Support</h2>
+          <p className="text-sm text-text-secondary leading-relaxed">
+            Checked for stitch integrity, color consistency, and size accuracy at our Kupwara dispatch desk before
+            moisture-resistant shipping across serviceable Indian PIN codes. Every order includes an itemized GST tax
+            invoice, Razorpay prepaid and Cash on Delivery options, and a 7-day{" "}
+            <Link href="/returns" className="text-brand-700 underline underline-offset-4 hover:text-brand-800">
+              Return &amp; Exchange
+            </Link>{" "}
+            window for unworn pieces with original tags intact.
+          </p>
+        </div>
+      </section>
 
       {relatedProducts.length > 0 && (
         <div className="space-y-6">

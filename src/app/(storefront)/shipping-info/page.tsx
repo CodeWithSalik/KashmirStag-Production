@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import Link from 'next/link';
 import {
   APP_NAME,
   COD_FEE_PAISE,
@@ -87,6 +88,41 @@ export default function ShippingInfoPage() {
           <h2 className="text-2xl font-bold text-text mb-4">Damaged Items During Transit</h2>
           <p>
             If you receive a package that appears damaged or tampered with, please do not accept the delivery. If you have already accepted it, please take photos of the damaged package and items, and contact us immediately at pirzadasalik116@gmail.com with your order number.
+          </p>
+        </section>
+
+        <section className="mt-8">
+          <h2 className="text-2xl font-bold text-text mb-4">Packaging Standards &amp; Dispatch Verification</h2>
+          <p>
+            Every Kashmir Stag garment is individually inspected at our Kupwara dispatch desk before being folded into
+            protective moisture-resistant outer packaging. Embroidered velvet co-ord sets, Free Size pherans, wool
+            cardigans, and reversible Kani or Sozni shawls are wrapped cleanly so delicate needlework and pile textures
+            stay protected throughout courier handling across climates.
+          </p>
+          <p className="mt-3">
+            A printed GST-compliant tax invoice showing item breakdown, any applied coupon discount, and applicable
+            shipping or Cash on Delivery charges is prepared for every fulfilled order and can also be accessed from
+            your order confirmation and account records.
+          </p>
+        </section>
+
+        <section className="mt-8">
+          <h2 className="text-2xl font-bold text-text mb-4">Need Help With a Shipment?</h2>
+          <p>
+            For address corrections prior to dispatch, courier delivery attempts, or bulk seasonal inquiries, reach out
+            Monday through Saturday (9:00 AM &ndash; 6:00 PM IST) via our{' '}
+            <Link href="/contact" className="text-brand-700 underline underline-offset-4 hover:text-brand-800">
+              Contact page
+            </Link>
+            , or review our{' '}
+            <Link href="/returns" className="text-brand-700 underline underline-offset-4 hover:text-brand-800">
+              Returns &amp; Refunds Policy
+            </Link>{' '}
+            and{' '}
+            <Link href="/faq" className="text-brand-700 underline underline-offset-4 hover:text-brand-800">
+              FAQ guide
+            </Link>
+            .
           </p>
         </section>
       </div>

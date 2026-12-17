@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { NAV_PROGRESS_EVENT } from "@/lib/nav-progress";
 
 export function NavigationProgress() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const [visible, setVisible] = useState(false);
   const [progress, setProgress] = useState(0);
 
@@ -52,14 +51,13 @@ export function NavigationProgress() {
     }, 12000);
   }, [clearTimers, finishProgress]);
 
-  // Update tracked URL and finish progress whenever pathname or searchParams settle
   useEffect(() => {
-    const search = searchParams?.toString() || "";
-    currentUrlRef.current = `${pathname}${search ? `?${search}` : ""}`;
+    const qs = typeof window !== "undefined" ? window.location.search : "";
+    currentUrlRef.current = `${pathname}${qs}`;
     if (visibleRef.current) {
       finishProgress();
     }
-  }, [pathname, searchParams, finishProgress]);
+  }, [pathname, finishProgress]);
 
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
@@ -99,25 +97,51 @@ export function NavigationProgress() {
       startProgress();
     };
 
-    // Safely observe programmatic router.push navigations that don't click an <a>
+    // Safely observe programmatic router.push navigations and finish bar on URL commit
     const origPushState = window.history.pushState.bind(window.history);
+    const origReplaceState = window.history.replaceState.bind(window.history);
+
     window.history.pushState = function (
       data: unknown,
       unused: string,
       url?: string | URL | null
     ) {
+      const res = origPushState(data, unused, url);
       if (url) {
         try {
           const nextUrl = new URL(url.toString(), window.location.origin);
           const nextFull = `${nextUrl.pathname}${nextUrl.search}`;
-          if (nextUrl.origin === window.location.origin && nextFull !== currentUrlRef.current && !visibleRef.current) {
-            startProgress();
+          if (nextUrl.origin === window.location.origin && nextFull !== currentUrlRef.current) {
+            currentUrlRef.current = nextFull;
+            if (visibleRef.current) finishProgress();
+            else startProgress();
           }
         } catch {
           // Ignore malformed history URL
         }
       }
-      return origPushState(data, unused, url);
+      return res;
+    };
+
+    window.history.replaceState = function (
+      data: unknown,
+      unused: string,
+      url?: string | URL | null
+    ) {
+      const res = origReplaceState(data, unused, url);
+      if (url) {
+        try {
+          const nextUrl = new URL(url.toString(), window.location.origin);
+          const nextFull = `${nextUrl.pathname}${nextUrl.search}`;
+          if (nextUrl.origin === window.location.origin && nextFull !== currentUrlRef.current) {
+            currentUrlRef.current = nextFull;
+            if (visibleRef.current) finishProgress();
+          }
+        } catch {
+          // Ignore malformed history URL
+        }
+      }
+      return res;
     };
 
     document.addEventListener("click", handleClick, true);
@@ -129,6 +153,7 @@ export function NavigationProgress() {
       window.removeEventListener("popstate", handlePopState);
       window.removeEventListener(NAV_PROGRESS_EVENT, handleCustomEvent);
       window.history.pushState = origPushState;
+      window.history.replaceState = origReplaceState;
       clearTimers();
     };
   }, [startProgress, finishProgress, clearTimers]);

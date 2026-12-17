@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import Link from 'next/link';
 import { APP_NAME } from '@/config/constants';
 import { generateStaticPageSeo } from '@/config/seo';
 
@@ -77,6 +78,40 @@ export default function ReturnsPage() {
           <h2 className="text-2xl font-bold text-text mb-4">Exchanges</h2>
           <p>
             If you need a different size or color, you can opt for an exchange instead of a refund. The process is similar to a return. Once we receive the original item, we will dispatch the replacement item. If the requested size/color is out of stock, we will issue a full refund.
+          </p>
+        </section>
+
+        <section className="mt-8">
+          <h2 className="text-2xl font-bold text-text mb-4">Inspection Standards &amp; Return Packaging Care</h2>
+          <p>
+            To ensure smooth approval at our Kupwara quality-check desk, kindly fold returning embroidered velvet sets,
+            pherans, cardigans, and Kani or Sozni weaves neatly in their original protective sleeve with hang tags and
+            accessories intact. Garments showing signs of wear, fragrance, alteration, or washing damage cannot be
+            restocked as new inventory and may be declined during inspection.
+          </p>
+          <p className="mt-3">
+            When you receive an order that arrives defective, damaged in transit, or with an incorrect size/color
+            variant, please contact our team at <strong>pirzadasalik116@gmail.com</strong> within 48 hours of delivery
+            with unboxing photographs so we can prioritize reverse pickup and full resolution without extra fees.
+          </p>
+        </section>
+
+        <section className="mt-8">
+          <h2 className="text-2xl font-bold text-text mb-4">Need Assistance?</h2>
+          <p>
+            Review estimated transit windows on our{' '}
+            <Link href="/shipping-info" className="text-brand-700 underline underline-offset-4 hover:text-brand-800">
+              Shipping Information
+            </Link>{' '}
+            page, read garment care recommendations in the{' '}
+            <Link href="/journal" className="text-brand-700 underline underline-offset-4 hover:text-brand-800">
+              Craft Journal
+            </Link>
+            , or contact customer support directly via our{' '}
+            <Link href="/contact" className="text-brand-700 underline underline-offset-4 hover:text-brand-800">
+              Contact page
+            </Link>
+            .
           </p>
         </section>
       </div>
